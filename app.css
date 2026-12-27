@@ -55,6 +55,11 @@ label.in{display:flex;align-items:center;gap:8px;margin:8px 0}label.in span{flex
 input[type=text]{width:104px;min-height:46px;font-size:1rem;font-family:inherit;text-align:right;border:1px solid var(--muted);border-radius:8px;background:var(--bg);color:var(--text);padding:4px 10px}
 textarea{display:block;width:100%;min-height:150px;font-size:1rem;line-height:1.7;font-family:inherit;border:1px solid var(--muted);border-radius:8px;background:var(--card);color:var(--text);padding:10px;resize:none;overflow:hidden}
 input.tg{border:2px solid var(--main);padding:3px 9px}
+/* 問題を解くときのボタン。問題の量で位置が変わらないように、下のメニューのすぐ上に固定する */
+#act{flex-shrink:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px}#act>*{max-width:528px;margin:0 auto}#act h2{margin-bottom:6px;font-size:.8125rem;font-weight:400;color:var(--muted);text-align:center}#act .m{margin-bottom:6px;text-align:center}#act .btn{margin:0}.new #act *,.new .opt{pointer-events:none}
+/* 一問一答：答えるまでは、選択肢を画面の下にそろえる */
+#v.ask{display:flex;flex-direction:column;min-height:100%;padding-bottom:14px}#v.ask .q{flex:1 0 auto}#v.ask .opt{flex:none}#v.ask .opt:nth-last-child(2){margin-bottom:0}
+#act:has(+#den:not([hidden])){padding:6px 16px}#act:has(+#den:not([hidden])) .btn{min-height:44px;padding:6px 10px}
 /* 計算問題の電卓。開いている間は、下のメニューを隠す */
 #den{flex-shrink:0;background:var(--card);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}#den>div{max-width:536px;margin:0 auto}#den:not([hidden])+nav{display:none}
 #den .top{display:flex;gap:6px;margin-bottom:6px}.lcd{flex:1;min-width:0;height:44px;text-align:right;padding-right:4px;white-space:nowrap;overflow:hidden}
@@ -87,3 +92,7 @@ details{margin-top:12px}summary{color:var(--main);min-height:44px;line-height:44
 .step input{font:inherit;font-size:max(16px,min(1.05rem,22px));font-weight:700;color:var(--text);background:var(--bg);border:1px solid var(--muted);border-radius:8px;min-height:46px;flex:0 1 52px;width:52px;min-width:0;padding:4px 2px;text-align:center}.step span{flex:none;font-size:min(1rem,18px)}
 .it .rng{text-align:right}.rng:empty{display:none}
 .sh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.sh .m{margin:0}
+#range{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}.list+#range{margin-top:22px}#range b{flex:1;font-size:.875rem;white-space:nowrap}#range .pill{min-width:64px;min-height:40px;border-radius:20px;font-size:min(.9375rem,20px);font-weight:600}#range .on{background:var(--main);color:var(--on)}#range p{flex-basis:100%;margin:0;text-align:right}#range p:empty{display:none}#fx{margin:0 0 8px}#fx b{color:var(--text)}
+.tag a,.card>.m>a:not(.go){display:inline-block;padding:8px 4px;margin:-8px -4px}
+.seg button,.seg span{min-height:44px}
+.seg.t{flex-wrap:wrap}.seg.t button{flex:1 0 auto;padding:0 8px;font-size:.8125rem}

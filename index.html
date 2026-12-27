@@ -19,6 +19,7 @@ document.documentElement.dataset.look=k==='a'||k==='b'?k:matchMedia('(prefers-co
 <header><button id="back" class="pill" hidden>‹ 戻る</button><h1 id="ttl" tabindex="-1">国税徴収法トレーニング</h1><span id="lt" role="timer" hidden></span><button id="gear" class="pill" aria-label="設定"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 2.5h3.4l.5 2.6 1.9.8 2.2-1.5 2.4 2.4-1.5 2.2.8 1.9 2.6.5v3.4l-2.6.5-.8 1.9 1.5 2.2-2.4 2.4-2.2-1.5-1.9.8-.5 2.6h-3.4l-.5-2.6-1.9-.8-2.2 1.5-2.4-2.4 1.5-2.2-.8-1.9-2.6-.5v-3.4l2.6-.5.8-1.9-1.5-2.2 2.4-2.4 2.2 1.5 1.9-.8z"/><circle cx="12" cy="12" r="3.2"/></svg><span>設定</span></button></header>
 <p id="err" role="alert" hidden>記録を保存できません。プライベートモードを解除するか、空き容量を確かめてください。</p>
 <main id="main"><div id="v"><noscript>このアプリは、JavaScriptを有効にしてお使いください。</noscript></div></main>
+<div id="act" hidden></div>
 <div id="den" role="group" aria-label="電卓" hidden><div>
 <div class="top"><div class="lcd"><span id="dm"></span><output id="dv">0</output></div><button class="btn" data-act="put">答えに入れる</button><button class="btn sub" data-act="den">閉じる</button></div>
 <div class="keys"><button data-act="key:MRC" aria-label="メモリーを呼び出す。続けて押すと消す" class="fn">MRC</button><button data-act="key:M−" aria-label="メモリーから引く" class="fn">M−</button><button data-act="key:M＋" aria-label="メモリーに足す" class="fn">M＋</button><button data-act="key:GT" aria-label="総合計" class="fn">GT</button><button data-act="key:税抜" class="fn">税抜</button><button data-act="key:税込" class="fn">税込</button><button data-act="key:7">7</button><button data-act="key:8">8</button><button data-act="key:9">9</button><button data-act="key:÷" aria-label="割る" class="op">÷</button><button data-act="key:%" aria-label="パーセント" class="fn">%</button><button data-act="key:√" aria-label="平方根" class="fn">√</button><button data-act="key:4">4</button><button data-act="key:5">5</button><button data-act="key:6">6</button><button data-act="key:×" aria-label="掛ける" class="op">×</button><button data-act="key:←" aria-label="1文字消す" class="fn">←</button><button data-act="key:±" aria-label="プラスとマイナスを入れかえる" class="fn">±</button><button data-act="key:1">1</button><button data-act="key:2">2</button><button data-act="key:3">3</button><button data-act="key:−" aria-label="引く" class="op">−</button><button data-act="key:C" aria-label="今の数字を消す" class="fn">C</button><button data-act="key:AC" aria-label="全部消す" class="fn">AC</button><button data-act="key:0">0</button><button data-act="key:00">00</button><button data-act="key:.">.</button><button data-act="key:＋" aria-label="足す" class="op">＋</button><button data-act="key:＝" aria-label="計算する" class="op">＝</button><button data-act="key:端数" aria-label="端数処理を切りかえる" class="fn">端数</button></div>
@@ -45,6 +46,7 @@ document.documentElement.dataset.look=k==='a'||k==='b'?k:matchMedia('(prefers-co
 <script src="data/fufuku-past.js"></script>
 <script src="data/hikaku-past.js"></script>
 <script src="data/calc.js"></script>
+<script src="data/rank.js"></script>
 <script src="den.js"></script>
 <script src="app.js"></script>
 </body>
