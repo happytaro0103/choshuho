@@ -75,7 +75,8 @@ DATA.past.push(...[
    "差押えを解除しなければならない場合を書いた",
    "3年間の継続による納税義務の消滅を書いた",
    "直ちに消滅させることができる場合を書いた",
-   "延滞税の免除を書いた"
+   "延滞税の免除を書いた",
+   "停止の期間内は、新たな差押えができないことを書いた"
   ],
   "src": "https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/shikenkekka/72/pdf/mondai_kokuzei.pdf",
   "point": "https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/point2022/08.htm",

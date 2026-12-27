@@ -214,7 +214,8 @@ DATA.past.push(...[
    "随意契約による売却の見込みもないことを書いた",
    "不動産の売却による場合を書いた",
    "全部又は一部について解除できると書いた",
-   "解除の効果が、将来に向かって生ずると書いた"
+   "解除の効果が、将来に向かって生ずると書いた",
+   "解除しなければならない場合と違い、解除するかどうかは徴収職員の判断によると書いた"
   ],
   "src": "https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/shikenkekka/71/pdf/mondai_kokuzei.pdf",
   "point": "https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/point2021/08.htm",
@@ -352,7 +353,8 @@ DATA.past.push(...[
    "ＨとＩの承継税額を100万円ずつとした",
    "納付責任が、得た財産の価額が承継税額を超える場合に生ずると書いた",
    "超える価額を、4,400万円・1,800万円・300万円・500万円と計算した",
-   "Ｉに納付責任がないと書いた"
+   "Ｉに納付責任がないと書いた",
+   "納付責任額を、Ａ600万円・Ｃ1,000万円・Ｄ300万円・Ｈ500万円とした（超える価額を答えとし、他の相続人の承継税額が上限になることを書いたときも、書けたとしてよい）"
   ],
   "src": "https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/shikenkekka/75/pdf/mondai_kokuzei.pdf",
   "point": "https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/point2025/08.htm",
