@@ -101,3 +101,4 @@ details{margin-top:12px}summary{color:var(--main);min-height:44px;line-height:44
 .tag a,.card>.m>a:not(.go){display:inline-block;padding:8px 4px;margin:-8px -4px}
 .seg button,.seg span{min-height:44px}
 .seg.t{flex-wrap:wrap}.seg.t button{flex:1 0 auto;padding:0 8px;font-size:.8125rem}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere}
