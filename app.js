@@ -225,22 +225,17 @@ const canFix = () => run.snap && run.snap.i === run.i - 1 && by(DATA.cards, run.
 // もう一度解く時期の過去問。書けた項目が6割未満なら5日後・それ以外は45日後
 const short = p => Math.min(10, Math.max(3, Math.round(p.mins / 5))), pMins = p => isB(p.id) ? short(p) : p.mins;   // 構成だけの練習の時間は、目安の5分の1（3〜10分）
 const gap = (p, o) => o.s < p.points.length * .6 ? 5 : 45;
-/* 書けなかった項目。理由が「覚えていなかった」のものに、その問題で使う条文のカードから、言葉のいちばん重なるものを1枚ずつ選ぶ。
-   どのカードにも出てくる言葉は軽く、めずらしい言葉は重く数える。項目に条文番号があれば、その条文を優先する。重なりが小さければ出さない */
-const WHY = { a: '覚えていなかった', b: '気付かなかった', c: '時間不足' }, two = t => new Set([...t.replace(/[、。（）・「」\s{}]/g, '')].map((c, i, l) => c + (l[i + 1] || '')).filter(g => g.length === 2 && /[一-龥\d]/.test(g) && !/^[ぁ-ん]/.test(g)));
-let words = null;
-function cardFor(p, t){
-  if(!words){ words = { of: {}, n: {} }; DATA.cards.forEach(c => { words.of[c.id] = two(c.label + c.lead + c.items.join('')); words.of[c.id].forEach(g => words.n[g] = (words.n[g] || 0) + 1); }); }
-  const g = [...two(t)], law = [...t.matchAll(/(?:通則)?法(\d+(?:の\d+)?)/g)].map(m => new RegExp(m[0] + '(?!\\d|の\\d)')), l = DATA.cards.filter(c => p.arts.includes(c.art)).map(c => [g.reduce((s, x) => s + (words.of[c.id].has(x) ? Math.log(DATA.cards.length / words.n[x]) : 0), 0) + (law.some(r => r.test(by(DATA.arts, c.art).no)) ? 6 : 0), c]).sort((x, y) => y[0] - x[0])[0];
-  return l && l[0] >= 6 ? l[1] : null; }
-const lackOf = (p, l = [S.past[p.id], (S.past[p.id] || {}).z]) => [...new Set(l.filter(Boolean).flatMap(o => Object.entries(o.w).filter(([i, v]) => v === 'a' && p.points[i]).map(([i]) => cardFor(p, p.points[i])).filter(c => { const r = c && S.items[c.id]; return c && !(r && r.l === 1 && r.d > o.d); })))];   // 次の日からあとに言えたカードは外す
+/* 書けなかった項目。理由が「覚えていなかった」のものに、覚え直すカードを1枚ずつ出す。どの項目にどのカードかは、data/pick.js に決めてある（「-」はカードなし） */
+const WHY = { a: '覚えていなかった', b: '気付かなかった', c: '時間不足' };
+const cardFor = (p, i) => by(DATA.cards, DATA.pick[p.id].split(' ')[i]);
+const lackOf = (p, l = [S.past[p.id], (S.past[p.id] || {}).z]) => [...new Set(l.filter(Boolean).flatMap(o => Object.entries(o.w).filter(([i, v]) => v === 'a' && p.points[i]).map(([i]) => cardFor(p, i)).filter(c => { const r = c && S.items[c.id]; return c && !(r && r.l === 1 && r.d > o.d); })))];   // 次の日からあとに言えたカードは外す
 const lackAll = () => [...new Set(inR(DATA.past).flatMap(p => lackOf(p)))];
 const lackBtn = (l, sub) => l.length ? btn('lack', `書けなかった項目のカード<small>「覚えていなかった」を選んだもの　${l.length}枚</small>`, sub) : '';
 const whyBox = p => { const o = sheetOf(p.id), w = o.w, l = [...o.n, ...o.h].sort((a, b) => a - b); return !l.length ? '' : `<h2>書けなかった理由</h2><div class="card"><p class="m">選ぶと、次に何をするとよいかを出します。</p>${l.map(i => `<div class="gr"><p>${esc(p.points[i])}</p>${seg('理由', Object.entries(WHY).map(([k, t]) => [`why:${i},${k}`, t, w[i] === k]))}</div>`).join('')}</div><div id="wh">${whyDo(p)}</div>`; };
 // 採点を記録した後に出すもの。開き直しても同じものを出す
 const recBox = p => { const b = isB(p.id), o = sheetOf(p.id), d = gap(p, o), e = left(), now = o.d === today();
   return (saveOk ? `<p id="rec" tabindex="-1" class="res ok-t">${now ? '記録しました。' : ''}${b ? (S.past[p.id].s == null ? '答案を書く練習は、まだ残っています。' : '') : e > 0 && d >= e ? '' : `${onDay(o.d + d)}から、ホームの「もう一度解く過去問・事例」に出します。`}</p>` : '') + (now ? '<p class="fix"><button class="tx" data-act="regrade">採点を直す</button></p>' : '') + whyBox(p) + btn('up:' + (/^year/.test(trail.at(-2)) ? trail.at(-2) : 'pasts'), '一覧へ戻る', 1); };
-const whyDo = p => { const o = sheetOf(p.id), v = Object.values(o.w), l = lackOf(p, [o]); return !v.length ? '' : `<div class="card"><h3>次にすること</h3><ul>${v.includes('a') ? `<li>${l.length ? '覚えていなかった項目は、下のカードで覚え直します。' : '覚えていなかった項目は、上の「関係する要点解説」で確かめます。'}</li>` : ''}${v.includes('b') ? '<li>気付かなかった項目は、問題文に戻り、手がかりになる言葉に線を引きます。</li>' : ''}${v.includes('c') ? '<li>時間が足りなかった項目は、先に条文と結論だけを全部の問に書いてから、文にします。</li>' : ''}</ul>${lackBtn(l)}</div>`; };
+const whyDo = p => { const o = sheetOf(p.id), v = Object.values(o.w), l = lackOf(p, [o]), no = Object.entries(o.w).some(([i, x]) => x === 'a' && !cardFor(p, i)); return !v.length ? '' : `<div class="card"><h3>次にすること</h3><ul>${v.includes('a') ? `<li>${l.length ? '覚えていなかった項目は、下のカードで覚え直します。' + (no ? 'カードがない項目は、上の「関係する要点解説」で確かめます。' : '') : '覚えていなかった項目は、上の「関係する要点解説」で確かめます。'}</li>` : ''}${v.includes('b') ? '<li>気付かなかった項目は、問題文に戻り、手がかりになる言葉に線を引きます。</li>' : ''}${v.includes('c') ? '<li>時間が足りなかった項目は、先に条文と結論だけを全部の問に書いてから、文にします。</li>' : ''}</ul>${lackBtn(l)}</div>`; };
 const redoAll = f => { const t = today(); return f(DATA.past).filter(p => (S.past[p.id] || {}).s != null).map(p => { const o = S.past[p.id]; return [o.d ? o.d + gap(p, o) - t : 1, link('past/' + p.id, p.title, p.orig ? '事例' : '過去問')]; }).filter(x => x[0] <= 0).sort((x, y) => x[0] - y[0]).map(x => x[1]); }, redo = () => redoAll(inR).slice(0, 3);
 function weakFirst(a){ const w = x => { const o = S.items[x.id]; return !o ? 1 : o.l < 1 ? 0 : 2; }; return shuffle(a).sort((x, y) => w(x) - w(y)); }
 
