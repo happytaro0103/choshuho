@@ -103,7 +103,7 @@ const list = [
 
 { id: 'k35b', field: 'kiso', art: 'b35', name: '期限と日付の見分け', law: '通則法35・37、法15・47', make(r){
   const kind = pick(r, ['期限後申告', '修正申告', '更正']), kou = kind === '更正', m = range(r, 6, 9, 1), d = range(r, 5, 25, 1), day = (x, n) => { const t = new Date(x); t.setUTCDate(t.getUTCDate() + n); return +t; }, md = t => [new Date(t).getUTCMonth() + 1, new Date(t).getUTCDate()], j = t => md(t).join('月') + '日';
-  const e = Date.UTC(2027, m - 1, d), nou = kou ? Date.UTC(2027, m, d) : e, toku = day(nou, range(r, 20, 45, 1)), f = t => [['月', md(t)[0], '月'], ['日', md(t)[1], '日']];
+  const e = Date.UTC(2027, m - 1, d), nou = kou ? Date.UTC(2027, m, d) : e, toku = day(nou, range(r, 20, 45, 1)), f = t => [['何月', md(t)[0], '月'], ['何日', md(t)[1], '日']];
   return { intro: `甲の令和8年分の申告所得税（法定納期限 令和9年3月15日）について、次の事実がありました。甲は、税額を納付していません。土日と休日は考えません。`,
     facts: [[kou ? '更正通知書を発した日' : kind + '書を提出した日', j(e)], ['督促状を発した日', j(toku)]],
     steps: [

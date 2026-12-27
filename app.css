@@ -54,7 +54,7 @@ td,th{border-bottom:1px solid var(--line);padding:8px 2px;text-align:left;vertic
 .tl{list-style:none;padding:0 0 0 18px;margin:12px 0 0 5px;border-left:2px solid var(--line)}
 .tl li{position:relative;margin:0 0 10px;line-height:1.5}.tl li::before{content:"";position:absolute;left:-25px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--muted)}
 .tl .tax::before{background:var(--tax)}.tl .pri::before{background:var(--pri)}.tl .tax b{color:var(--tax)}.tl .pri b{color:var(--pri)}
-label.in{display:flex;align-items:center;gap:8px;margin:8px 0}label.in span{flex:1}
+label.in{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;margin:8px 0}label.in span{flex:1 1 7em}.only{font-weight:700;margin:0 0 12px}
 input[type=text]{width:104px;min-height:46px;font-size:1rem;font-family:inherit;text-align:right;border:1px solid var(--muted);border-radius:8px;background:var(--bg);color:var(--text);padding:4px 10px}
 textarea{display:block;width:100%;min-height:150px;font-size:1rem;line-height:1.7;font-family:inherit;border:1px solid var(--muted);border-radius:8px;background:var(--card);color:var(--text);padding:10px;resize:none;overflow:hidden}
 input.tg{border:2px solid var(--main);padding:3px 9px}
