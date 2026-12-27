@@ -50,7 +50,7 @@ ul,ol{margin:0 0 10px;padding-left:1.4em}li{margin-bottom:6px}
 .blank{display:inline;border-bottom:2px solid var(--main);background:var(--soft);padding:1px 5px;color:transparent;border-radius:4px 4px 0 0;-webkit-box-decoration-break:clone;box-decoration-break:clone;user-select:none;-webkit-user-select:none}
 .blank.open{color:var(--main);font-weight:700}
 table{border-collapse:collapse;width:100%;font-size:1rem;font-variant-numeric:tabular-nums}
-td,th{border-bottom:1px solid var(--line);padding:8px 2px;text-align:left;vertical-align:top;line-height:1.5}tr:last-child td{border-bottom:0}.n{text-align:right;white-space:nowrap}
+td,th{border-bottom:1px solid var(--line);padding:8px 2px;text-align:left;vertical-align:top;line-height:1.5}tr:last-child td,tr:last-child th{border-bottom:0}.n{text-align:right;white-space:nowrap}
 .tl{list-style:none;padding:0 0 0 18px;margin:12px 0 0 5px;border-left:2px solid var(--line)}
 .tl li{position:relative;margin:0 0 10px;line-height:1.5}.tl li::before{content:"";position:absolute;left:-25px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--muted)}
 .tl .tax::before{background:var(--tax)}.tl .pri::before{background:var(--pri)}.tl .tax b{color:var(--tax)}.tl .pri b{color:var(--pri)}
@@ -82,7 +82,7 @@ label.ck input{width:22px;height:22px;margin:3px 0 0;flex:none;accent-color:var(
 .blank.full{display:block;width:100%;border-radius:4px}
 .seg{display:flex;padding:3px;border-radius:11px;background:var(--soft);margin-bottom:12px}.seg button,.seg span{flex:1;display:flex;align-items:center;justify-content:center;min-height:42px;padding:0 min(12px,2.8vw);border-radius:8px;font-size:.8125rem;white-space:nowrap}.seg button{color:var(--main)}.seg button[disabled]{color:var(--muted);opacity:.5}.seg [aria-pressed=true]{background:var(--main);color:var(--on)}
 .btn.sub.red{color:var(--ng);border-color:var(--ng);background:none}
-a.go{text-decoration:none}a.go::after{content:" ›"}
+a.go{text-decoration:none}.tip{margin:8px 0 0;text-align:center}table.plan th{color:inherit;white-space:nowrap;vertical-align:top;padding-right:12px}a.go::after{content:" ›"}
 #msg:empty{display:none}
 .tn{margin:0 0 8px}.seg.t button{padding:0;font-size:min(.8125rem,3.8vw)}
 /* 設定 */
