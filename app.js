@@ -57,9 +57,9 @@ const base = (k, x) => { const n = t => t.reduce((s, v) => s + String(v).length,
     : n([x.intro, ...x.facts.flat(), ...(x.line || []).flat(), ...x.steps.map(s => s.t + s.h)]) + x.steps.reduce((s, v) => s + 15 + 25 * v.f.length, 0); };
 const limit = (k, x) => { const v = S.time[k], r = k === 'calc' ? 30 : 5; return v === '0' ? 0 : v.endsWith('s') ? parseInt(v) : Math.max(k === 'quiz' ? 10 : 30, Math.round(base(k, x) * v / r) * r); };
 const timeBox = k => { const v = S.time[k], n = TIME[k][0], own = v.endsWith('s'), s = parseInt(v), inp = (u, x) => `<input data-own="${k}" data-u="${u}" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="${n}の時間（${u}）" value="${x}"><span>${u}</span>`;
-  return `<p class="tn">時間制限：${n}</p><div class="seg t" role="group" aria-label="${n}の時間制限">${[...SPEED, ['s', '指定']].map(([x, t]) => `<button data-act="time:${k},${x}" aria-pressed="${own ? x === 's' : x === v}">${t}</button>`).join('')}</div>`
+  return `<p class="tn"><span>時間制限：</span>${n}</p><div class="seg t" role="group" aria-label="${n}の時間制限">${[...SPEED, ['s', '指定']].map(([x, t]) => `<button data-act="time:${k},${x}" aria-pressed="${own ? x === 's' : x === v}">${t}</button>`).join('')}</div>`
     + (own ? `<div class="step"><button data-step="${k},-1" aria-label="${n}の時間を減らす">−</button>${k === 'quiz' ? inp('秒', s) : inp('分', Math.floor(s / 60)) + inp('秒', s % 60)}<button data-step="${k},1" aria-label="${n}の時間を増やす">＋</button></div><p class="m rng" role="status"></p>` : ''); };
-const renew = () => { if(K && !K.i && !K.miss) K = null; };   // 解きかけの計算は残し、次の問題から新しい時間にする
+const renew = () => { if(K && !K.i && !K.miss && !$('#sheet').open) K = null; };   // 解きかけの計算は残し、次の問題から新しい時間にする
 const own = {}; // 「指定」で前に決めた時間。ほかを選んで戻したときに使う
 const setOwn = (k, s) => { const [, , lo, hi] = TIME[k], t = Math.min(hi, Math.max(lo, s)); S.time[k] = own[k] = t + 's'; if(k === 'calc') renew(); save();
   $$(`[data-own="${k}"]`).forEach(e => { e.value = k === 'quiz' ? t : e.dataset.u === '分' ? Math.floor(t / 60) : t % 60; }); const m = $(`#t_${k} .rng`); if(m) m.textContent = t === s ? '' : `${unit(lo)}から${unit(hi)}の間で決められます。`; };
@@ -128,7 +128,7 @@ const list = a => `<div class="list">${a.join('')}</div>`;
 const btn = (act, t, sub) => `<button class="btn${sub ? ' sub' : ''}" data-act="${act}">${t}</button>`;
 const doc = t => '<div class="doc">' + t.split('\n').map(l => /^[〔（](第|設例|資産|債務)/.test(l) || /^問\d　/.test(l) && l.length < 5 ? `<p class="h">${esc(l)}</p>` : /^([\d]{1,2}|[⑴-⒇①-⑳イロハニ])　|^・/.test(l) ? `<p class="i">${esc(l)}</p>` : `<p>${esc(l)}</p>`).join('') + '</div>';
 // 設定の1行。項目名は左、操作は右、説明は下
-const item = (n, c, m) => `<div class="it"><div class="l"><span>${n}</span>${c}</div><p class="m">${m}</p></div>`;
+const item = (n, c, m) => `<div class="it"><div class="l"><span>${n}</span>${c}</div>${m ? `<p class="m">${m}</p>` : ''}</div>`;
 const seg = (name, a) => `<div class="seg" role="group" aria-label="${name}">${a.map(([act, t, on]) => `<button data-act="${act}" aria-pressed="${on}">${t}</button>`).join('')}</div>`;
 const lookBox = () => seg('外観モード', [['auto', '自動'], ['a', 'ライト'], ['b', 'ダーク']].map(([v, t]) => ['look:' + v, t, S.look === v]));
 const SIZE = [.9, 1, 1.15, 1.3, 1.5, 1.7], sizeAt = () => SIZE.reduce((b, x, i) => Math.abs(x - scale()) < Math.abs(SIZE[b] - scale()) ? i : b, 0);   // ほかのアプリと同じ段階
@@ -289,8 +289,8 @@ log(){
     + `<p><a class="go" href="#/set/data">エクスポート・インポート・削除</a></p>`];
 },
 set: () => ['設定', `<h2 class="sec">表示</h2><div class="card">${item('外観モード', '<div id="lookbox">' + lookBox() + '</div>', '「自動」は、端末の設定に合わせます。')}${item('文字の大きさ', '<div id="sizebox">' + sizeBox() + '</div>', 'このサイトのほかのアプリにも、同じ大きさが使われます。')}</div>
-  <h2 class="sec">練習</h2><div class="card">${item('試験日', `<input type="date" id="exam" aria-label="試験日" value="${esc(S.exam)}">`, '初めの日付は、国税審議会の予定（2027年8月3日〜5日）の初日です。公告が出たら、国税徴収法の試験日に直してください。試験が近づくと、復習の間隔が短くなります。')}
-  ${Object.keys(TIME).map(k => `<div class="it" id="t_${k}">${timeBox(k)}</div>`).join('')}<p class="m">「ゆっくり・標準・速い」は、問題の長さに合わせて1問ごとに時間が変わります。「指定」は、どの問題も同じ時間になります。数字を押すと、入力もできます。時間を過ぎても最後まで解けますが、記録では正解に数えません。</p></div>
+  <h2 class="sec">練習</h2><div class="card">${item('試験日', `<input type="date" id="exam" aria-label="試験日" value="${esc(S.exam)}">`, '初めの日付は、国税審議会の予定（2027年8月3日〜5日）の初日です。公告が出たら、国税徴収法の試験日に直してください。試験が近づくと、復習の間隔が短くなります。')}</div>
+  <h2 class="sec">時間制限</h2><div class="card">${Object.keys(TIME).map(k => `<div class="it" id="t_${k}">${timeBox(k)}</div>`).join('')}<p class="m">「ゆっくり・標準・速い」は、問題の長さに合わせて1問ごとに時間が変わります。「指定」は、どの問題も同じ時間になります。数字を押すと、入力もできます。時間を過ぎても最後まで解けますが、記録では正解に数えません。</p></div>
   <p class="mid"><button class="tx" data-act="reset">設定を初期値に戻す</button></p>
   <h2 class="sec" id="data">学習記録</h2><p id="msg" class="res ok-t" role="status"></p><div class="card"><div class="it"><h3>別の端末に移す</h3><p class="m">記録は、この端末のブラウザの中だけに保存します。機種を変えるときや、記録が消えたときのために、ときどきエクスポートしておいてください。移すときは、そのファイルを新しい端末でインポートします。</p>
   <div class="acts">${btn('export', 'エクスポート', 1)}${btn('pickfile', 'インポート', 1)}</div><p class="m" id="exs" style="text-align:right">${expStatus()}</p><input type="file" id="file" accept=".json,application/json,text/plain" hidden>
@@ -309,7 +309,22 @@ const UP = { review: 'home', years: 'solve', year: 'years', howto: 'set', about:
 let K = null, cur = '', moved = false, scored = '';
 const pos = {}, trail = [];
 const go = h => { if(location.hash === '#/' + h) draw(true); else location.hash = '#/' + h; };
+// 解いている途中の設定。下から開き、その学び方に関わるものだけを出す。開いている間は、1問ごとの残り時間を止める
+let paused = null;
+const nowQ = () => cur === 'run' || cur.startsWith('run/') ? run && by(all(), run.ids[run.i]) : null;
+function openSheet(){
+  const x = nowQ(), k = cur.startsWith('calc') ? 'calc' : x ? x.items ? 'cards' : 'quiz' : '', b = $('#sheet'); paused = T && T.end && !T.over ? T : null; if(paused) stopT();
+  $('#sheet .sb').innerHTML = `<div class="card">${k ? `<div class="it"><div id="t_${k}">${timeBox(k)}</div><p class="m">変えた時間は、次の問題から使います。</p></div>` : ''}${item('文字の大きさ', '<div id="sizebox">' + sizeBox() + '</div>', '')}${item('外観モード', '<div id="lookbox">' + lookBox() + '</div>', '')}</div><p style="margin:0"><a class="go" href="#/set">すべての設定</a></p>`;
+  b.showModal(); $('#sh1').focus();
+}
+$('#sheet').addEventListener('close', () => {
+  const x = nowQ(), s = x && run.pick == null ? limit(x.items ? 'cards' : 'quiz', x) : 0; if(s && here){ run.tk = run.i + x.id + s; run.T = T; }   // 今の問題は、前の時間のまま続ける
+  if(paused && paused === T) goT(); paused = null; $('#sheet .sb').innerHTML = ''; });
+$('#sheet').addEventListener('click', e => { if(e.target === e.currentTarget) e.currentTarget.close(); });
+{ const g = $('.grab'), b = $('#sheet'); let y = null; const end = e => { if(y == null) return; const d = e.clientY - y; y = null; b.style.transform = ''; if(e.type === 'pointerup' && d > 70) b.close(); };   // 上の欄を下へ引くと閉じる
+  g.addEventListener('pointerdown', e => { if(!e.target.closest('button')){ y = e.clientY; g.setPointerCapture(e.pointerId); } }); g.addEventListener('pointermove', e => { if(y != null) b.style.transform = `translateY(${Math.max(0, e.clientY - y)}px)`; }); g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end); }
 function draw(top){
+  if($('#sheet').open) $('#sheet').close();
   if(here) here.y = $('#main').scrollTop;
   let h = location.hash.replace(/^#\//, '') || 'home', [k, a, b] = h.split('/'); if(k !== 'set') fitExam();
   let r = Object.hasOwn(P, k) ? P[k](a, b) : null; if(!r){ h = k = 'home'; r = P.home(); history.replaceState(null, '', '#/home'); }
@@ -439,6 +454,7 @@ const A = {
   broken: () => download(get(KEY + 'Broken'), 'broken'), brokenDel(){ if(confirm('読み込めなかった元のデータを消します。元には戻せません。')){ put(KEY + 'Broken', null); draw(true); } },
   async copy(_, b){ let ok = true; try{ await navigator.clipboard.writeText(JSON.stringify({ ...S, exportedAt: new Date().toISOString() })); }catch(e){ ok = false; } b.textContent = ok ? 'コピーしました' : 'コピーできませんでした'; },
   pickfile: () => $('#file').click(), import: () => offer($('#paste').value),
+  shut: () => $('#sheet').close(),
   den(){ const d = $('#den'); d.hidden = !d.hidden; aim(); face(); if(!d.hidden){ if(innerHeight < 480 && tg) tg.scrollIntoView({ block: 'center' }); else seat(); } },
   key(k){ Den.press(dn, k); face(); },
   put(){ const t = Den.text(dn); if(!tg || tg.readOnly || !/\d/.test(t)) return; tg.value = t; vals(); dn.end = true; const i = $$('#step input'), n = i[i.indexOf(tg) + 1]; aim(n && !n.value ? n : tg); if(!$('#act').hidden && innerHeight >= 480) seat(); },
@@ -459,7 +475,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if(!b) return;
   // 「戻る」は、ブラウザの履歴を使わない（読み込み直した後や、アプリの中の画面で開いたときに、思った画面へ戻れないため）。通った順は trail にある
   if(b.id === 'back'){ const k = cur.split('/')[0], to = trail.length > 1 ? trail.at(-2) : k === 'run' && run ? run.home : UP[k] || 'home'; trail.pop(); if(trail.at(-1) !== to) trail.push(to); return go(to); }
-  if(b.id === 'gear') return go('set');
+  if(b.id === 'gear') return here ? openSheet() : go('set');
   if(b.classList.contains('blank')){ b.classList.toggle('open') ? b.removeAttribute('aria-label') : b.setAttribute('aria-label', '空欄。押すと答えが見えます'); run.bl = $$('.blank').flatMap((x, i) => x.classList.contains('open') ? [i] : []); if(!$('.blank:not(.open)') && $('#rate').hidden) A.open(); return; }
   const [f, x] = (b.dataset.act || '').split(':'); if(Object.hasOwn(A, f)) A[f](x, b);
 });

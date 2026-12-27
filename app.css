@@ -84,8 +84,11 @@ label.ck input{width:22px;height:22px;margin:3px 0 0;flex:none;accent-color:var(
 .btn.sub.red{color:var(--ng);border-color:var(--ng);background:none}
 a.go{text-decoration:none}.fix{margin:0 0 4px;text-align:right}.fix .tx{padding:0}.tip{margin:8px 0 0;text-align:center}table.plan th{color:inherit;white-space:nowrap;vertical-align:top;padding-right:12px}a.go::after{content:" ›"}
 #msg:empty{display:none}
-.tn{margin:0 0 8px}.seg.t button{padding:0;font-size:min(.8125rem,3.8vw)}
+.tn{margin:0 0 8px}#main .tn span{display:none}.seg.t button{padding:0;font-size:min(.8125rem,3.8vw)}
 /* 設定 */
+#sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:85%;background:var(--bg);color:var(--text);border-radius:18px 18px 0 0;overflow:hidden;overscroll-behavior:contain}#sheet[open]{display:flex;flex-direction:column}#sheet::backdrop{background:rgba(0,0,0,.45)}
+.grab{position:relative;display:flex;align-items:center;justify-content:space-between;padding:18px 16px 4px;touch-action:none;flex:none}.grab i{position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:var(--muted);opacity:.6}.grab h2{margin:0}
+.sb{overflow-y:auto;min-height:0;padding:14px 16px calc(18px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}.sb .card{margin-bottom:8px}
 .sec{font-size:.8125rem;font-weight:400;color:var(--muted);margin:22px 2px 6px}.it{padding:14px 0;border-bottom:1px solid var(--line)}.it:first-child{padding-top:0}.it:last-child{border:0;padding-bottom:0}.it .m{margin:6px 0 0}.it .seg{margin:0}.it+.m{margin-top:12px}
 .it .l{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}.it h3{font-weight:400}
 .acts{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}.acts .btn{width:auto;min-height:44px;margin:0;padding:7px 18px;border-radius:22px}
