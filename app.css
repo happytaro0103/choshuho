@@ -72,8 +72,7 @@ input.tg{border:2px solid var(--main);padding:3px 9px}
 @media (max-height:480px){#den>div{max-width:none}.keys{grid-template-columns:repeat(15,1fr)}.keys button{min-height:40px}}
 select,input[type=date]{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--muted);border-radius:8px;min-height:46px;padding:4px 8px;min-width:128px}
 #lt{font-size:.9375rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}#lt.over{color:var(--ng)}
-label.ck{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:flex-start}
-label.ck input{width:22px;height:22px;margin:3px 0 0;flex:none;accent-color:var(--main)}
+.gr{padding:12px 0;border-bottom:1px solid var(--line)}.gr:first-child{padding-top:0}.gr:last-child{border:0;padding-bottom:0}.gr p{margin:0 0 8px}.gr .seg{margin:0}.gr .seg button{padding:0 4px;font-size:min(.8125rem,3.6vw)}.gr .seg [disabled][aria-pressed=true]{opacity:1;color:var(--on)}
 .res{font-weight:700}.ok-t{color:var(--main)}.ng-t{color:var(--ng)}
 .doc p{margin:0 0 6px}.doc .h{font-weight:700;margin-top:12px}.doc .i{padding-left:1.4em;text-indent:-1.4em}
 .timer{display:flex;align-items:center;gap:12px;margin-bottom:12px}.timer b{font-size:1.4rem;font-variant-numeric:tabular-nums;flex:1;line-height:1.3}.timer .btn{width:auto;margin:0;min-height:44px;padding:6px 18px}
