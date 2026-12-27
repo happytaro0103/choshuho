@@ -43,6 +43,7 @@ function clean(o){                                       // 読み込んだ記�
   each(o.past, (k, x) => { d.past[k] = { a: typeof x.a === 'string' ? x.a.slice(0, 20000) : '', m: [], h: [], n: [], w: {} }; const it = n => Number.isInteger(n) && n >= 0 && n < 50;
     for(const g of 'mhn') if(Array.isArray(x[g])) d.past[k][g] = x[g].filter(it);   // 書けた・一部・書けなかった
     Object.entries(x.w && typeof x.w === 'object' ? x.w : {}).forEach(([i, v]) => { if(it(+i) && 'abc'.includes(v) && v.length === 1) d.past[k].w[i] = v; });   // 書けなかった理由
+    if(x.b === true) d.past[k].b = true; if(x.f === true) d.past[k].f = true; if(typeof x.t === 'number') d.past[k].t = num(x.t, 0, 1e6); if(Array.isArray(x.q) && x.q.length === 2 && x.q.every(n => typeof n === 'number')) d.past[k].q = [num(x.q[0], 0, 50), num(x.q[1], 0, 1e6)];   // 構成だけの練習か、採点ずみの印か、最後に採点した日、構成だけの前回[点, 日]
     if(typeof x.s === 'number') { d.past[k].s = num(x.s, 0, 50); d.past[k].d = num(x.d, 0, 1e6); } });
   return d;
 }
@@ -207,6 +208,7 @@ function result(g){
 function unmark(){ const z = run.snap, d = S.days[z.dk]; z.o ? S.items[z.id] = z.o : delete S.items[z.id]; if(d){ d.c--; if(z.g === 1) d.k--; d.m -= z.m; if(d.c < 1 && !d.p) delete S.days[z.dk]; } run.i = z.i; run.good = z.good; run.ng = z.ng; run.up = z.up; run.ids = z.ids; run.snap = run.last = null; save(); }
 const canFix = () => run.snap && run.snap.i === run.i - 1 && by(DATA.cards, run.snap.id) && run.pick == null, fixBtn = () => canFix() ? '<p class="fix"><button class="tx" data-act="fix">前の評価を直す</button></p>' : '';
 // もう一度解く時期の過去問。書けた項目が6割未満なら5日後・それ以外は45日後
+const short = p => Math.min(10, Math.max(3, Math.round(p.mins / 5))), pMins = p => (S.past[p.id] || {}).b ? short(p) : p.mins;   // 構成だけの練習の時間は、目安の5分の1（3〜10分）
 const gap = (p, o) => o.s < p.points.length * .6 ? 5 : 45;
 /* 書けなかった項目。理由が「覚えていなかった」のものに、その問題で使う条文のカードから、言葉のいちばん重なるものを1枚ずつ選ぶ。
    どのカードにも出てくる言葉は軽く、めずらしい言葉は重く数える。項目に条文番号があれば、その条文を優先する。重なりが小さければ出さない */
@@ -216,7 +218,7 @@ function cardFor(p, t){
   if(!words){ words = { of: {}, n: {} }; DATA.cards.forEach(c => { words.of[c.id] = two(c.label + c.lead + c.items.join('')); words.of[c.id].forEach(g => words.n[g] = (words.n[g] || 0) + 1); }); }
   const g = [...two(t)], law = [...t.matchAll(/(?:通則)?法(\d+(?:の\d+)?)/g)].map(m => new RegExp(m[0] + '(?!\\d|の\\d)')), l = DATA.cards.filter(c => p.arts.includes(c.art)).map(c => [g.reduce((s, x) => s + (words.of[c.id].has(x) ? Math.log(DATA.cards.length / words.n[x]) : 0), 0) + (law.some(r => r.test(by(DATA.arts, c.art).no)) ? 6 : 0), c]).sort((x, y) => y[0] - x[0])[0];
   return l && l[0] >= 6 ? l[1] : null; }
-const lackOf = p => { const o = S.past[p.id] || {}; return [...new Set(Object.entries(o.w || {}).filter(([i, v]) => v === 'a' && p.points[i]).map(([i]) => cardFor(p, p.points[i])).filter(Boolean))].filter(c => { const r = S.items[c.id]; return !(r && r.l === 1 && r.d > o.d); }); };   // 次の日からあとに言えたカードは外す
+const lackOf = p => { const o = S.past[p.id] || {}; return [...new Set(Object.entries(o.w || {}).filter(([i, v]) => v === 'a' && p.points[i]).map(([i]) => cardFor(p, p.points[i])).filter(Boolean))].filter(c => { const r = S.items[c.id]; return !(r && r.l === 1 && r.d > (o.t || o.d)); }); };   // 次の日からあとに言えたカードは外す
 const lackAll = () => [...new Set(inR(DATA.past).filter(p => (S.past[p.id] || {}).w).flatMap(lackOf))];
 const lackBtn = (l, sub) => l.length ? btn('lack', `書けなかった項目のカード<small>「覚えていなかった」を選んだもの　${l.length}枚</small>`, sub) : '';
 const whyBox = p => { const o = S.past[p.id], w = o.w || {}, has = v => Object.values(w).includes(v), l = [...o.n, ...o.h].sort((a, b) => a - b); return !l.length ? '' : `<h2>書けなかった理由</h2><div class="card"><p class="m">選ぶと、次に何をするとよいかを出します。</p>${l.map(i => `<div class="gr"><p>${esc(p.points[i])}</p>${seg('理由', Object.entries(WHY).map(([k, t]) => [`why:${i},${k}`, t, w[i] === k]))}</div>`).join('')}</div><div id="wh">${whyDo(p)}</div>`; };
@@ -299,9 +301,9 @@ calc(id){
     <div class="card" id="step"><div class="sh"><p class="m">第${K.i + 1}段階（全${q.steps.length}段階）</p><button class="pill" id="dbtn" data-act="den" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg><span>電卓</span></button></div><h3>${esc(s.t)}</h3><p>${esc(s.h)}</p><p class="m" id="fx" hidden>${[...q.facts.map(([a, b]) => `${esc(a)} <b>${esc(b)}</b>`), ...(q.line || []).map(([d, t, nm]) => `${esc(d)}${t ? ' ' + esc(t) : ''} <b>${esc(nm)}</b>`)].join('／')}</p>${s.f.map(([t, , u]) => `<label class="in"><span>${esc(t)}</span><input type="text" inputmode="numeric" autocomplete="off">${u || '万円'}</label>`).join('')}<div id="ex" aria-live="polite"></div></div>`, `<div class="row" id="cb">${btn('show', '答えを見る', 1)}${btn('check', '答え合わせ')}</div>`];
 },
 pasts(){
-  const row = p => { const o = S.past[p.id]; return link('past/' + p.id, p.title, `目安${p.mins}分` + (o && o.s != null ? `　前回${o.s}／${p.points.length}項目` : o && o.a ? '　書きかけ' : '')); };
+  const row = p => { const o = S.past[p.id]; return link('past/' + p.id, p.title, `目安${p.mins}分` + (o && o.s != null ? `　前回${o.s}／${p.points.length}項目` : o && o.a ? '　書きかけ' : '') + (o && o.q ? `　構成だけ${o.q[0]}項目` : '')); };
   const out = DATA.past.length - inR(DATA.past).length;
-  return ['過去問・事例', rangeBox() + (out ? `<p class="m">選んでいない重要度の問題が、あと${out}問あります。</p>` : '') + byField(f => { const l = inR(DATA.past.filter(p => p.field === f)); return [...l.filter(p => !p.orig), ...l.filter(p => p.orig)].map(row); }) + '<p class="m">目安の時間は、配点などから独自に決めたものです。</p>'];
+  return ['過去問・事例', rangeBox() + (out ? `<p class="m">選んでいない重要度の問題が、あと${out}問あります。</p>` : '') + byField(f => { const l = inR(DATA.past.filter(p => p.field === f)); return [...l.filter(p => !p.orig), ...l.filter(p => p.orig)].map(row); }) + '<p class="m">目安の時間は、配点などから独自に決めたものです。時間がないときは、問題を開いて「構成だけ」を選ぶと、3〜10分で練習できます。</p>'];
 },
 years: () => ['1回分を通して解く', '<p>本番は2時間です。1つの時計で、すべての問を続けて解きます。直前の時期は、紙に手で書き、このアプリでは採点だけをするのがおすすめです。</p>' + list(YEARS.map(y => { const n = y.list.filter(p => S.past[p.id] && S.past[p.id].s != null).length; return link('year/' + y.id, y.name, `全${y.list.length}問　採点ずみ${n}問`); }))],
 year(id){
@@ -310,20 +312,20 @@ year(id){
     + `<div class="card"><h3>得点の目安</h3>${sum.map((v, i) => `<p>第${'一二'[i]}問　${v == null ? '採点していない問があります' : v + `／${full[i]}点`}</p>`).join('')}${sum.every(v => v != null) ? `<p class="res">合計　${sum[0] + sum[1]}点</p>` : ''}<p class="m">書けた項目の割合を、目安の時間で重みを付けて点に直したものです。実際の配点や採点とは違います。</p></div>`];
 },
 past(id){
-  const p = by(DATA.past, id); if(!p) return null; const o = S.past[id] || {};
+  const p = by(DATA.past, id); if(!p) return null; const o = S.past[id] || {}, on = d => d ? `（${new Date(d * 864e5).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', timeZone: 'UTC' })}）` : '', y = S.clk && /^y/.test(S.clk.id);
   return [p.orig ? '書き下ろし事例' : '過去問', `<h2>${esc(p.title.replace(/^書き下ろし /, ''))}</h2><div class="card">${doc(p.text)}${p.src ? `<p class="m" style="margin-top:12px">出典：国税庁ホームページ（<a href="${p.src}" target="_blank" rel="noopener">税理士試験 試験問題</a>）を加工して作成</p>` : ''}</div>
-    ${o.s != null ? `<div class="card"><p>前回は${o.s}／${p.points.length}項目でした（${o.d ? new Date(o.d * 864e5).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', timeZone: 'UTC' }) : ''}）。</p>${btn('retry', '答案と印を消して、もう一度解く', 1)}</div>` : ''}
-    ${S.clk && /^y/.test(S.clk.id) ? '' : clockBox(p.mins)}
-    <label class="m" for="ans">答案（書かずに、頭の中で組み立ててもかまいません）</label><textarea id="ans" maxlength="20000"></textarea>${btn('score', '骨子を見て自己採点する')}
+    ${o.s != null || o.q ? `<div class="card">${o.s != null ? `<p>前回は${o.s}／${p.points.length}項目でした${on(o.d)}。</p>` : ''}${o.q ? `<p>構成だけの練習は、前回${o.q[0]}／${p.points.length}項目でした${on(o.q[1])}。</p>` : ''}${btn('retry', '答案と印を消して、もう一度解く', 1)}</div>` : ''}
+    ${y ? '' : seg('練習のしかた', [['mode:', '答案を書く', !o.b], ['mode:1', '構成だけ', !!o.b]]) + clockBox(pMins(p))}
+    <label class="m" for="ans">${o.b && !y ? '使う条文・結論・金額だけを、問ごとに書き出します（紙でも、頭の中でもかまいません）' : '答案（書かずに、頭の中で組み立ててもかまいません）'}</label><textarea id="ans" maxlength="20000"></textarea>${btn('score', '骨子を見て自己採点する')}
     <div id="sc" hidden><h2>答案の骨子</h2><div class="card"><ul>${p.outline.map(x => `<li>${rich(x)}</li>`).join('')}</ul></div><h2>関係する要点解説</h2>${list(p.arts.map(a => { const x = by(DATA.arts, a); return link('art/' + a, x.name, x.no, null, a); }))}${p.note ? `<div class="card"><h3>注意</h3><p>${rich(p.note)}</p></div>` : ''}
-    <h2>自己採点</h2><div class="card">${p.points.map((x, i) => `<div class="gr"><p>${esc(x)}</p>${seg('自己採点', [['m', '書けた'], ['h', '一部'], ['n', '書けなかった']].map(([g, t]) => [`gr:${i},${g}`, t, (o[g] || []).includes(i)]))}</div>`).join('')}<p id="pt" class="res" style="margin-top:12px" aria-live="polite"></p><p class="m">「一部」は、0.5項目として数えます。言葉や数字が抜けていたら「一部」です。選んでいない項目は「書けなかった」になります。</p></div>
+    <h2>自己採点</h2><div class="card">${p.points.map((x, i) => `<div class="gr"><p>${esc(x)}</p>${seg('自己採点', [['m', '書けた'], ['h', '一部'], ['n', '書けなかった']].map(([g, t]) => [`gr:${i},${g}`, t, (o[g] || []).includes(i)]))}</div>`).join('')}<p id="pt" class="res" style="margin-top:12px" aria-live="polite"></p><p class="m">「一部」は、0.5項目として数えます。${o.b && !y ? '文になっていなくても、条文と結論が合っていれば「書けた」です。' : '言葉や数字が抜けていたら「一部」です。'}選んでいない項目は「書けなかった」になります。</p></div>
     <p class="m">骨子と採点項目は、このアプリが独自に作ったものです。公式の解答ではありません。${p.point ? `<a href="${p.point}" target="_blank" rel="noopener">国税庁「出題のポイント」</a>` : ''}</p>${btn('done', 'この採点を記録する')}</div>`];
 },
 log(){
   const sum = a => { const l = a.map(rec).filter(Boolean); return [l.reduce((t, o) => t + o.c, 0), rate(l)]; }, days = Object.keys(S.days).map(Number).sort((a, b) => b - a), dt = d => d === today() ? '今日' : new Date(d * 864e5).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', timeZone: 'UTC' });
   const tb = l => `<table class="days"><tr><th>日</th>${['解いた', '正解', '定着'].map(t => `<th class="n">${t}</th>`).join('')}</tr>${l.map(d => { const x = S.days[d]; return `<tr><td>${dt(d)}${x.p ? `<br><span class="m">過去問・事例 ${x.p}問</span>` : ''}</td><td class="n">${x.c}</td><td class="n">${x.k}</td><td class="n">${plus(x.m)}</td></tr>`; }).join('')}</table>`;
   const daily = '<h2 style="margin-top:0">日ごとの記録</h2><div class="card">' + (days.length ? tb(days.slice(0, 7)) + (days.length > 7 ? `<details><summary>前の記録も見る</summary>${tb(days.slice(7))}</details>` : '') + '<p class="m" style="margin-top:8px">「定着」は、その日に新しく定着した数です。</p>' : '<p class="m">問題を解くと、その日の数をここに残します。</p>') + '</div>';
-  const c = sum(DATA.cards), q = sum(DATA.quiz), k = sum(DATA.calc.list), near = days.filter(d => d > today() - 30).map(d => ({ c: S.days[d].c, k: S.days[d].k })), done = DATA.past.filter(p => S.past[p.id] && S.past[p.id].s != null), why = done.flatMap(p => Object.values(S.past[p.id].w || {}));
+  const c = sum(DATA.cards), q = sum(DATA.quiz), k = sum(DATA.calc.list), near = days.filter(d => d > today() - 30).map(d => ({ c: S.days[d].c, k: S.days[d].k })), done = DATA.past.filter(p => S.past[p.id] && S.past[p.id].s != null), why = DATA.past.flatMap(p => Object.values((S.past[p.id] || {}).w || {}));
   const weak = DATA.arts.map(a => { const l = all().filter(x => x.art === a.id && S.items[x.id]), w = l.filter(x => S.items[x.id].l < 1); return { a, l: l.length, w: w.length }; }).filter(x => x.w).sort((x, y) => y.w - x.w).slice(0, 5);
   return ['記録', '<p id="msg" class="res ok-t" role="status"></p>' + daily + `<h2>学び方ごとの記録</h2><div class="card"><table><tr><th>学び方</th><th class="n">回数</th><th class="n">正答率</th></tr>${[['理論の暗記', c], ['一問一答', q], ['計算', k]].map(([t, x]) => `<tr><td>${t}</td><td class="n">${x[0]}</td><td class="n">${x[1]}</td></tr>`).join('')}<tr><td>過去問・事例</td><td class="n">${done.length}／${DATA.past.length}問</td><td class="n">−</td></tr></table><p class="m" style="margin-top:8px">${near.some(x => x.c) ? `最近30日の正答率は、${rate(near)}です。` : ''}暗記は「言えた」、計算は全段階を一度で正解したときに数えます。</p>${why.length ? `<p class="m">過去問・事例で書けなかった理由：${Object.entries(WHY).map(([k, t]) => [t, why.filter(x => x === k).length]).filter(x => x[1]).map(([t, n]) => `${t} ${n}`).join('、')}（それぞれの問題の、前回の採点）</p>` : ''}</div>`
     + '<h2>間違いの多い条文</h2>' + (weak.length ? list(weak.map(x => link('art/' + x.a.id, x.a.name, `${x.a.no}　${x.l}問中${x.w}問が不正解・あいまい`))) : '<div class="card"><p class="m">間違えたものがあると、ここに表示します。</p></div>')
@@ -494,14 +496,16 @@ const A = {
     const c = S.clk && S.clk.id === cid() ? S.clk : null, l = clkLeft();
     if(!c && S.clk && S.clk.end && l && !confirm('ほかの問題の時間を計っています。その時計を止めて、計り始めますか。')) return;
     S.clk = !c ? { id: cid(), end: Date.now() + m * 6e4, left: 0 } : !l ? null : c.end ? { id: c.id, end: 0, left: l } : { id: c.id, end: Date.now() + l, left: 0 }; save(); reclock(m); },
-  timer0(){ S.clk = null; save(); reclock(cur.startsWith('year') ? 120 : by(DATA.past, pid()).mins); },
+  timer0(){ S.clk = null; save(); reclock(cur.startsWith('year') ? 120 : pMins(by(DATA.past, pid()))); },
   score(_, b){ scored = pid(); const c = S.clk; if(c && c.id === cid() && c.end && clkLeft()) A.timer(0); b.hidden = true; $('#sc').hidden = false; const m = $('#main'); m.scrollTop += $('#sc').getBoundingClientRect().top - m.getBoundingClientRect().top - 8; },
+  mode(v){ const o = past(), c = S.clk && S.clk.id === cid(); if(!!v === !!o.b) return; if(c && S.clk.end && clkLeft() && !confirm('計っている時計を、初めに戻します。')) return;
+    if(c) S.clk = null; if(o.f){ o.m = []; o.h = []; o.n = []; delete o.f; } if(v) o.b = true; else delete o.b; scored = ''; save(); const m = $('#main'), y = m.scrollTop; draw(true); m.scrollTop = y; $(`[data-act="mode:${v}"]`).focus({ preventScroll: true }); },
   gr(v, b){ const [i, g] = v.split(','), o = past(), had = (o[g] || []).includes(+i); for(const k of 'mhn') o[k] = (o[k] || []).filter(x => x !== +i); if(!had) o[g] = [...o[g], +i].sort((x, y) => x - y); save(); [...b.parentNode.children].forEach(e => e.setAttribute('aria-pressed', e === b && !had)); points(); },
   why(v, b){ const [i, k] = v.split(','), o = past(), had = (o.w = o.w || {})[i] === k; had ? delete o.w[i] : o.w[i] = k; save(); [...b.parentNode.children].forEach(e => e.setAttribute('aria-pressed', e === b && !had)); $('#wh').innerHTML = whyDo(by(DATA.past, pid())); },
   lack(){ const p = cur.startsWith('past/') && by(DATA.past, pid()), l = p ? lackOf(p) : lackAll(); start('cards', l.slice(0, 10).map(c => c.id), '書けなかった項目', p ? 'pasts' : 'review', p ? 'solve' : 'home'); },
-  done(_, b){ delete keep.solve; here = null; scored = ''; keepRun(); const p = by(DATA.past, pid()), o = past(); o.h = o.h || []; o.n = p.points.map((_, i) => i).filter(i => !o.m.includes(i) && !o.h.includes(i)); o.w = {}; o.s = points(); o.d = today(); dayOf(today()).p++; save(); $$('[data-act^="gr:"]').forEach(e => { const [i, g] = e.dataset.act.slice(3).split(','); e.disabled = true; e.setAttribute('aria-pressed', o[g].includes(+i)); });
-    const d = gap(p, o), e = left(); b.outerHTML = (saveOk ? `<p class="res ok-t" role="status">記録しました。${e > 0 && d >= e ? '' : `${d}日後に、ホームの「もう一度解く過去問・事例」に出します。`}</p>` : '') + whyBox(p) + btn('up:' + (/^year/.test(trail.at(-2)) ? trail.at(-2) : 'pasts'), '一覧へ戻る', 1); },
-  retry(){ if(!confirm('答案と印を消します。前回の点は残ります。')) return; scored = ''; const o = past(); o.a = ''; o.m = []; o.h = []; o.n = []; if(S.clk && S.clk.id === cid()) S.clk = null; save(); draw(true); },
+  done(_, b){ delete keep.solve; here = null; scored = ''; keepRun(); const p = by(DATA.past, pid()), o = past(); o.h = o.h || []; o.n = p.points.map((_, i) => i).filter(i => !o.m.includes(i) && !o.h.includes(i)); o.w = {}; o.f = true; o.t = today(); const b2 = o.b && !(S.clk && /^y/.test(S.clk.id)); if(b2) o.q = [points(), today()]; else { o.s = points(); o.d = today(); } dayOf(today()).p++; save(); $$('[data-act^="gr:"]').forEach(e => { const [i, g] = e.dataset.act.slice(3).split(','); e.disabled = true; e.setAttribute('aria-pressed', o[g].includes(+i)); });
+    const d = gap(p, o), e = left(); b.outerHTML = (saveOk ? `<p class="res ok-t" role="status">記録しました。${b2 ? o.s == null ? '答案を書く練習は、まだ残っています。' : '' : e > 0 && d >= e ? '' : `${d}日後に、ホームの「もう一度解く過去問・事例」に出します。`}</p>` : '') + whyBox(p) + btn('up:' + (/^year/.test(trail.at(-2)) ? trail.at(-2) : 'pasts'), '一覧へ戻る', 1); },
+  retry(){ if(!confirm('答案と印を消します。前回の点は残ります。')) return; scored = ''; const o = past(); o.a = ''; o.m = []; o.h = []; o.n = []; delete o.f; if(S.clk && S.clk.id === cid()) S.clk = null; save(); draw(true); },
   up(h){ if(trail.at(-2) === h) $('#back').click(); else go(h); },
   full(v){ run.open = false; run.bl = []; S.full = !!v; save(); draw(true); },
   export(){ download(JSON.stringify({ ...S, exportedAt: new Date().toISOString() }), 'progress'); put(KEY + 'Meta', JSON.stringify({ at: Date.now(), since: 0, sig: sig(S) })); $('#exs').innerHTML = expStatus(); },
