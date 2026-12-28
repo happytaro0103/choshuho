@@ -529,7 +529,7 @@ function download(t, n){ const p = x => String(x).padStart(2, '0'), d = new Date
 function expMeta(){
   let m = parse(get(KEY + 'Meta')); if(!m || typeof m !== 'object'){ m = { at: 0, since: Date.now(), sig: sig(S) }; put(KEY + 'Meta', JSON.stringify(m)); }
   const day = t => { const d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }, n = today() - day(m.at || m.since);
-  return [m, n, n >= 7 && sig(S) !== m.sig];
+  return [m, n, n >= 7 && sig(S) > 0 && sig(S) !== m.sig];
 }
 const expOld = () => expMeta()[2];
 function expStatus(){
@@ -631,7 +631,10 @@ const A = {
   shut: () => $('#sheet').close(), fields: openFields, pin(v){ S.pin = v; save(); const m = $('#main'), y = m.scrollTop; draw(true); m.scrollTop = y; const b = $('[data-act=fields]'); if(b) b.focus({ preventScroll: true }); },
   den(e){ const d = $('#den'); d.hidden = !d.hidden; aim(e instanceof Element ? e : null); face(); },
   key(k){ Den.press(dn, k); face(); },
-  put(){ const t = Den.text(dn); if(!tg || tg.readOnly || !/\d/.test(t)) return; tg.value = t; vals(); keepRun(); dn.end = true; const i = $$('#step input'), n = i[i.indexOf(tg) + 1]; if(n && !n.value) aim(n); else A.den(); },
+  put(){   // 計算の途中なら、計算してから入れる。何も打っていなければ、入れてある答えを変えない
+    if(!tg || tg.readOnly) return; if(dn.op && !(dn.end && '＋−×÷'.includes(dn.last))) A.key('＝');
+    const t = Den.text(dn).replace(/\.$/, ''), i = $$('#step input'), n = i[i.indexOf(tg) + 1]; if(!/\d/.test(t)) return;
+    if(dn.last){ tg.value = t; vals(); keepRun(); } dn.end = true; dn.op = dn.last = ''; face(); if(n && !n.value) aim(n); else A.den(); },
   importNo(){ incoming = null; $('#im').innerHTML = ''; },
   importOk(){ if(!incoming) return; incoming.clk = null; swap('インポート', incoming); incoming = null; toast('インポートしました。'); },
   time(v){ const [k, x] = v.split(','); if(x === 's' && S.time[k].endsWith('s')) return; if(S.time[k].endsWith('s')) own[k] = S.time[k]; S.time[k] = x === 's' ? own[k] || TIME[k][4] + 's' : x; if(k === 'calc') renew(); save(); $('#t_' + k).innerHTML = timeBox(k); $(`[data-act="time:${v}"]`).focus(); },
