@@ -267,6 +267,12 @@ const onDay = d => d ? new Date(d * 864e5).toLocaleDateString('ja-JP', { month: 
 
 /* ---------- 画面 ---------- */
 const counts = () => { const w = waiting().length + calcs(false).length; return `今日の復習 ${due().length + calcs(true).length}問${w ? ` ／ 確認待ち ${w}問` : ''}`; };
+// 「記録」の部品。どの欄も上位3件だけを見せ、続きは別のページ（days・misses・fields）で全部見せる
+const dayList = () => Object.keys(S.days).map(Number).sort((a, b) => b - a), more = (on, to, t) => on ? `<p><a class="go" href="#/${to}">${t}</a></p>` : '';
+const dayName = d => d === today() ? '今日' : new Date(d * 864e5).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+const weakAll = () => DATA.arts.map(a => { const l = all().filter(x => x.art === a.id && S.items[x.id]), w = l.filter(x => S.items[x.id].l < 1); return { a, l: l.length, w: w.length }; }).filter(x => x.w).sort((x, y) => y.w - x.w), weakRow = x => link('art/' + x.a.id, x.a.name, `${x.a.no}　${x.l}問中${x.w}問が不正解・あいまい`);
+const dayTable = l => `<table class="days"><tr><th>日</th>${['解いた', '正解', '定着'].map(t => `<th class="n">${t}</th>`).join('')}</tr>${l.map(d => { const x = S.days[d]; return `<tr><td>${dayName(d)}${x.p ? `<br><span class="m">うち過去問・事例 ${x.p}問</span>` : ''}</td><td class="n">${x.c + x.p}</td><td class="n">${x.k}</td><td class="n">${plus(x.m)}</td></tr>`; }).join('')}</table>`;
+const dayBox = l => '<div class="card">' + (l.length ? dayTable(l) + '<p class="m" style="margin-top:8px">「定着」は、その日に新しく定着した数です。過去問・事例は、「解いた」にだけ入れます。</p>' : '<p class="m">問題を解くと、その日の数をここに残します。</p>') + '</div>';
 const P = {
 review(){
   const n = due().length, m = missed().length, w = waiting(), kt = calcs(true), kw = calcs(false), dues = [...w.map(x => seenT(x).due), ...kw.map(c => S.calc[c.id].due)], d = Math.min(...dues);
@@ -378,15 +384,19 @@ past(id){
     <p class="m">骨子と採点項目は、このアプリが独自に作ったものです。公式の解答ではありません。${p.point ? `<a href="${p.point}" target="_blank" rel="noopener">国税庁「出題のポイント」</a>` : ''}</p>${o.f ? recBox(p) : btn('done', 'この採点を記録する')}</div>`];
 },
 log(){
-  const sum = a => { const l = a.map(rec).filter(Boolean); return [l.reduce((t, o) => t + o.c, 0), rate(l)]; }, days = Object.keys(S.days).map(Number).sort((a, b) => b - a), dt = d => d === today() ? '今日' : new Date(d * 864e5).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric', timeZone: 'UTC' });
-  const tb = l => `<table class="days"><tr><th>日</th>${['解いた', '正解', '定着'].map(t => `<th class="n">${t}</th>`).join('')}</tr>${l.map(d => { const x = S.days[d]; return `<tr><td>${dt(d)}${x.p ? `<br><span class="m">うち過去問・事例 ${x.p}問</span>` : ''}</td><td class="n">${x.c + x.p}</td><td class="n">${x.k}</td><td class="n">${plus(x.m)}</td></tr>`; }).join('')}</table>`;
-  const daily = '<h2 style="margin-top:0">日ごとの記録</h2><div class="card">' + (days.length ? tb(days.slice(0, 7)) + (days.length > 7 ? `<details><summary>前の記録も見る</summary>${tb(days.slice(7))}</details>` : '') + '<p class="m" style="margin-top:8px">「定着」は、その日に新しく定着した数です。過去問・事例は、「解いた」にだけ入れます。</p>' : '<p class="m">問題を解くと、その日の数をここに残します。</p>') + '</div>';
+  const sum = a => { const l = a.map(rec).filter(Boolean); return [l.reduce((t, o) => t + o.c, 0), rate(l)]; }, days = dayList();
+  const daily = '<h2 style="margin-top:0">日ごとの記録</h2>' + dayBox(days.slice(0, 3)) + more(days.length > 3, 'days', `全部の日を見る（${days.length}日）`);
   const c = sum(DATA.cards), q = sum(DATA.quiz), k = sum(DATA.calc.list), near = days.filter(d => d > today() - 30).map(d => ({ c: S.days[d].c, k: S.days[d].k })), done = DATA.past.filter(p => S.past[p.id] && S.past[p.id].s != null), why = DATA.past.flatMap(p => [S.past[p.id], (S.past[p.id] || {}).z].filter(Boolean).flatMap(o => Object.values(o.w)));
-  const weak = DATA.arts.map(a => { const l = all().filter(x => x.art === a.id && S.items[x.id]), w = l.filter(x => S.items[x.id].l < 1); return { a, l: l.length, w: w.length }; }).filter(x => x.w).sort((x, y) => y.w - x.w).slice(0, 5);
-  return ['記録', '<p id="msg" class="res ok-t" role="status"></p>' + daily + '<h2>分野ごとの進み具合</h2><p class="m">暗記カード・一問一答・計算を合わせた数です。分野を押すと、中身を全部見られます。</p>' + legend + NINE + fields() + `<h2>学び方ごとの記録</h2><div class="card"><table><tr><th>学び方</th><th class="n">回数</th><th class="n">正答率</th></tr>${[['暗記カード', c], ['一問一答', q], ['計算', k]].map(([t, x]) => `<tr><td>${t}</td><td class="n">${x[0]}</td><td class="n">${x[1]}</td></tr>`).join('')}<tr><td>過去問・事例</td><td class="n">${done.length}／${DATA.past.length}問</td><td class="n">−</td></tr></table><p class="m" style="margin-top:8px">${near.some(x => x.c) ? `最近30日の正答率は、${rate(near)}です。` : ''}暗記は「言えた」、計算は全段階を一度で正解したときに数えます。</p>${why.length ? `<p class="m">過去問・事例で書けなかった理由：${Object.entries(WHY).map(([k, t]) => [t, why.filter(x => x === k).length]).filter(x => x[1]).map(([t, n]) => `${t} ${n}`).join('、')}（それぞれの問題の、前回の採点）</p>` : ''}</div>`
-    + '<h2>間違いの多い条文</h2>' + (weak.length ? list(weak.map(x => link('art/' + x.a.id, x.a.name, `${x.a.no}　${x.l}問中${x.w}問が不正解・あいまい`))) : '<div class="card"><p class="m">間違えたものがあると、ここに表示します。</p></div>')
+  const weak = weakAll();
+  return ['記録', '<p id="msg" class="res ok-t" role="status"></p>' + daily
+    + '<h2>分野ごとの進み具合</h2>' + list([link('fields', '全部の分野を見る', `定着 ${gain(units())[0]}／${gain(units())[3]}問`, gain(units()))])
+    + '<h2>間違いの多い条文</h2>' + (weak.length ? list(weak.slice(0, 3).map(weakRow)) + more(weak.length > 3, 'misses', `全部見る（${weak.length}条）`) : '<div class="card"><p class="m">間違えたものがあると、ここに表示します。</p></div>')
+    + `<h2>学び方ごとの記録</h2><div class="card"><table><tr><th>学び方</th><th class="n">回数</th><th class="n">正答率</th></tr>${[['暗記カード', c], ['一問一答', q], ['計算', k]].map(([t, x]) => `<tr><td>${t}</td><td class="n">${x[0]}</td><td class="n">${x[1]}</td></tr>`).join('')}<tr><td>過去問・事例</td><td class="n">${done.length}／${DATA.past.length}問</td><td class="n">−</td></tr></table><p class="m" style="margin-top:8px">${near.some(x => x.c) ? `最近30日の正答率は、${rate(near)}です。` : ''}暗記は「言えた」、計算は全段階を一度で正解したときに数えます。</p>${why.length ? `<p class="m">過去問・事例で書けなかった理由：${Object.entries(WHY).map(([k, t]) => [t, why.filter(x => x === k).length]).filter(x => x[1]).map(([t, n]) => `${t} ${n}`).join('、')}（それぞれの問題の、前回の採点）</p>` : ''}</div>`
     + `<p><a class="go" href="#/set/data">エクスポート・インポート・削除</a></p>`];
 },
+days: () => ['日ごとの記録', dayBox(dayList())],
+misses: () => ['間違いの多い条文', weakAll().length ? list(weakAll().map(weakRow)) : '<div class="card"><p class="m">間違えたものがあると、ここに表示します。</p></div>'],
+fields: () => ['分野ごとの進み具合', '<p class="m">暗記カード・一問一答・計算を合わせた数です。分野を押すと、中身を全部見られます。</p>' + legend + NINE + fields()],
 set: () => ['設定', `<h2 class="sec">表示</h2><div class="card">${item('外観モード', '<div id="lookbox">' + lookBox() + '</div>', '「自動」は、端末の設定に合わせます。')}${item('文字の大きさ', '<div id="sizebox">' + sizeBox() + '</div>', 'このサイトのほかのアプリにも、同じ大きさが使われます。')}</div>
   <h2 class="sec">練習</h2><div class="card">${item('試験日', `<input type="date" id="exam" aria-label="試験日" value="${EXAM.pick(S.exam, today()).date}">`, `<span id="examnote" tabindex="-1">${EXAM.note(S.exam, today())}</span><br>公告が出たら、国税徴収法の試験日を選んでください。試験が近づくと、復習の間隔が短くなります。`)}</div>
   <h2 class="sec">時間制限</h2><div class="card">${Object.keys(TIME).map(k => `<div class="it" id="t_${k}">${timeBox(k)}</div>`).join('')}<p class="m">「ゆっくり・標準・速い」は、問題の長さに合わせて1問ごとに時間が変わります。「指定」は、どの問題も同じ時間になります。数字を押すと、入力もできます。時間を過ぎても最後まで解けますが、記録では正解に数えません。</p></div>
@@ -411,8 +421,8 @@ function two(h, t, f, { of, sub, note = '', all: m, each, rows }){
   const l = DATA.fields.map(x => [x, inR(of(x.id))]).filter(x => x[1].length); return [t, rangeBox() + (l.length ? go() + '<h2>分野から選ぶ</h2>' + (sub ? note : legend) + list(l.map(([x, l]) => link(`${h}/${x.id}`, x.name, ...(sub || prog)(l, x.id)))) : none)]; }
 
 /* ---------- 画面の切りかえ ---------- */
-const TAB = { home: 'home', review: 'home', set: 'home', howto: 'home', about: 'home', intro: 'learn', learn: 'learn', points: 'learn', art: 'learn', cards: 'learn', field: 'log', solve: 'solve', quizzes: 'solve', calcs: 'solve', calc: 'solve', pasts: 'solve', past: 'solve', log: 'log', years: 'solve', year: 'solve' };
-const UP = { review: 'home', intro: 'learn', years: 'solve', year: 'years', howto: 'set', about: 'set', set: 'home', points: 'learn', cards: 'learn', field: 'log', art: 'points', quizzes: 'solve', calcs: 'solve', pasts: 'solve', calc: 'calcs', past: 'pasts' };
+const TAB = { home: 'home', review: 'home', set: 'home', howto: 'home', about: 'home', intro: 'learn', learn: 'learn', points: 'learn', art: 'learn', cards: 'learn', days: 'log', misses: 'log', fields: 'log', field: 'log', solve: 'solve', quizzes: 'solve', calcs: 'solve', calc: 'solve', pasts: 'solve', past: 'solve', log: 'log', years: 'solve', year: 'solve' };
+const UP = { review: 'home', intro: 'learn', years: 'solve', year: 'years', howto: 'set', about: 'set', set: 'home', points: 'learn', cards: 'learn', days: 'log', misses: 'log', fields: 'log', field: 'fields', art: 'points', quizzes: 'solve', calcs: 'solve', pasts: 'solve', calc: 'calcs', past: 'pasts' };
 const calm = matchMedia('(prefers-reduced-motion:reduce)'); let slide = 0;   // slide: めくった向き（1 次へ・-1 戻る）。新しいページを、その側からすべり込ませる
 let I = null, K = null, cur = '', moved = false, scored = '', fixing = null;   // fixing: 採点を直している記録
 // 採点の項目。答案を入力してあれば、自動で選んだ理由（見つかった言葉・見つからない言葉）を付ける
