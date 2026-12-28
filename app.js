@@ -22,8 +22,8 @@ const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFull
    exam:試験日   full:カードを全部隠すか   clk:過去問の時計 { id, end:終わる時刻, left:止めたときの残り(ミリ秒) }
    look:外観モード   range:絞り込む重要度   rank:自分で変えた重要度   time:時間制限   pin:自分で選んだ分野（AB- か C- と分野の id）   fit:復習の日を合わせてある試験日
    days[日] = { c:解いた数, k:正解数, m:新しく定着した数, p:採点した過去問 }
-   intro: 「はじめに」 { d:終えた章の番号（0から）, s:始めたか, off:案内を出さないか } */
-const APP = 'choshuho', blank = () => ({ app: APP, v: 1, r: 2, pin: '', look: 'auto', exam: '2027-08-03', fit: '', full: false, range: 'ABC', rank: {}, clk: null, time: { quiz: '0', calc: '0', cards: '0' }, items: {}, calc: {}, past: {}, days: {}, intro: { d: [], s: false, off: false } });
+   intro: 「はじめに」 { d:終えた章の番号（0から）, s:始めたか, off:案内を出さないか, w:スワイプでめくったことがあるか } */
+const APP = 'choshuho', blank = () => ({ app: APP, v: 1, r: 2, pin: '', look: 'auto', exam: '2027-08-03', fit: '', full: false, range: 'ABC', rank: {}, clk: null, time: { quiz: '0', calc: '0', cards: '0' }, items: {}, calc: {}, past: {}, days: {}, intro: { d: [], s: false, off: false, w: false } });
 const num = (x, lo, hi) => typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo;
 // 続けて正解した回数。これを持たない前の記録は、間隔から決める
 const runOf = x => typeof x.n === 'number' ? num(x.n, 0, 1e6) : x.l !== 1 ? 0 : Math.min(x.k, x.iv >= 30 ? 4 : x.iv >= 14 ? 3 : x.iv >= 7 ? 2 : 1);
@@ -51,7 +51,7 @@ function clean(o){                                       // 読み込んだ記�
   d.full = o.full === true;
   if(typeof o.pin === 'string' && /^(AB|C)-[a-z0-9]{1,12}$/.test(o.pin)) d.pin = o.pin;
   if(typeof o.range === 'string' && /^(?=.)A?B?C?$/.test(o.range)) d.range = o.range;
-  if(o.intro && typeof o.intro === 'object'){ const x = o.intro; if(Array.isArray(x.d)) d.intro.d = DATA.intro.map((_, i) => i).filter(i => x.d.includes(i)); d.intro.s = x.s === true; d.intro.off = x.off === true; }
+  if(o.intro && typeof o.intro === 'object'){ const x = o.intro; if(Array.isArray(x.d)) d.intro.d = DATA.intro.map((_, i) => i).filter(i => x.d.includes(i)); d.intro.s = x.s === true; d.intro.off = x.off === true; d.intro.w = x.w === true; }
   Object.entries(o.rank && typeof o.rank === 'object' ? o.rank : {}).forEach(([k, v]) => { if(/^[a-z0-9]{1,12}$/.test(k) && ['A', 'B', 'C'].includes(v)) d.rank[k] = v; });
   if(o.clk && typeof o.clk.id === 'string' && /^[a-z0-9]{1,12}$/.test(o.clk.id)) d.clk = { id: o.clk.id, end: num(o.clk.end, 0, 1e14), left: num(o.clk.left, 0, 72e5) };
   for(const k in d.time) if(o.time && timeOk(k, o.time[k])) d.time[k] = o.time[k];
@@ -302,7 +302,7 @@ intro(n, q){   // はじめに。中身は data/intro.js。1章ごとに、読�
     flow: l => `<ol class="flow">${l.map(([a, y, t, id]) => `<li><h4>${esc(a)}${y ? `<span class="m">（${y}）</span>` : ''}</h4><p>${bold(t)}</p><p class="m">分野：${f(id).name}</p></li>`).join('')}</ol>`,
     go: l => `<dl class="words go2">${l.map(([a, t, id]) => `<div><dt>${esc(a)}</dt><dd>${bold(t)}<span class="m">分野：${f(id).name}</span></dd></div>`).join('')}</dl>`,
     tab: (l, sum) => `<table>${l.map(([a, b], j) => `<tr${sum && j === l.length - 1 ? ' class="sum"' : ''}><td>${esc(a)}</td><td class="n">${esc(b)}</td></tr>`).join('')}</table>` };
-  return ['はじめに', bar(Math.round(at / all * 100)) + `<h2 style="margin-top:0">${n}. ${esc(x.t)}</h2><div class="card intro">${pg[at - 1].map(([k, ...a]) => B[k](...a)).join('')}</div>`, `<div class="row ip"><button class="btn sub" data-act="${at === 1 ? 'in:intro' : `ip:${n},${at - 1}`}">戻る</button>${pg[at] ? btn(`ip:${n},${at + 1}`, '次へ') : btn('iq:' + n, `練習問題へ（${x.q.length}問）`)}</div>`];
+  return ['はじめに', bar(Math.round(at / all * 100)) + `<h2 style="margin-top:0">${n}. ${esc(x.t)}</h2><div class="card intro">${pg[at - 1].map(([k, ...a]) => B[k](...a)).join('')}</div>`, (+n === 1 && at === 1 && !S.intro.w ? '<p class="m">← 左右にスワイプしてもめくれます →</p>' : '') + `<div class="row ip"><button class="btn sub" data-act="${at === 1 ? 'in:intro' : `ip:${n},${at - 1}`}">戻る</button>${pg[at] ? btn(`ip:${n},${at + 1}`, '次へ') : btn('iq:' + n, `練習問題へ（${x.q.length}問）`)}</div>`, 'sw'];
 },
 learn: () => ['覚える', rangeBox() + list([link('intro', 'はじめに', '初めて学ぶ方へ。全体の流れと言葉'), link('points', '要点解説', '読んで確認する'), link('cards', '理論の暗記', '隠して思い出す')]) + '<h2>分野から選ぶ</h2>' + legend + fields()],
 solve: () => ['解く', rangeBox() + list([link('quizzes', '一問一答', '1問ずつ、すぐ答え合わせ'), link('calcs', '計算', '解くたびに数値が変わる'), link('pasts', '過去問・事例', `過去問${DATA.past.filter(p => !p.orig).length}問と、書き下ろし${DATA.past.filter(p => p.orig).length}問`), link('years', '過去問を1回分通して解く', '2時間を計って、本番と同じ順に')])],
@@ -400,6 +400,7 @@ const byField = (g, any) => DATA.fields.filter(f => any || f.ready).map(f => { c
 /* ---------- 画面の切りかえ ---------- */
 const TAB = { home: 'home', review: 'home', set: 'home', howto: 'home', about: 'home', intro: 'learn', learn: 'learn', points: 'learn', art: 'learn', cards: 'learn', field: 'learn', solve: 'solve', quizzes: 'solve', calcs: 'solve', calc: 'solve', pasts: 'solve', past: 'solve', log: 'log', years: 'solve', year: 'solve' };
 const UP = { review: 'home', intro: 'learn', years: 'solve', year: 'years', howto: 'set', about: 'set', set: 'home', points: 'learn', cards: 'learn', field: 'learn', art: 'points', quizzes: 'solve', calcs: 'solve', pasts: 'solve', calc: 'calcs', past: 'pasts' };
+const calm = matchMedia('(prefers-reduced-motion:reduce)'); let slide = 0;   // slide: めくった向き（1 次へ・-1 戻る）。新しいページを、その側からすべり込ませる
 let I = null, K = null, cur = '', moved = false, scored = '', fixing = null;   // fixing: 採点を直している記録
 const wipe = o => { o.a = ''; o.m = []; o.h = []; o.n = []; delete o.f; };
 const pos = {}, trail = [];
@@ -458,6 +459,7 @@ function draw(top){
   goT(); keepRun();
   if(k === 'calc'){ if(K.v) $$('#step input').forEach((e, i) => e.value = K.v[i]); if(K.shown) A.shown(K.shown); }
   if(live && r1 && run.pick == null){ if(run.open) A.open(); else (run.bl || []).forEach(i => { const e = $$('.blank')[i]; if(e){ e.classList.add('open'); e.removeAttribute('aria-label'); } }); }
+  if(slide){ if(k === 'intro' && !calm.matches && V.animate) V.animate([{ transform: `translateX(${slide * 48}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' }); slide = 0; }
   if(k === 'intro'){ if(!S.intro.s && a){ S.intro.s = true; save(); } if(b === 'q' && I.pick != null) A.ians(I.pick); }
   if(k === 'run' && run && run.pick != null && run.i < run.ids.length) A.ans(run.pick);
   if(moved) $('#ttl').focus({ preventScroll: true }); moved = true;
@@ -523,7 +525,7 @@ const marks = (a, i) => $$('.opt').forEach(o => { o.disabled = true; const n = +
 const A = {
   // はじめに。章を進んだ後の「戻る」は、前の章ではなく章の一覧へ
   in(h){ if($('#sheet').open) $('#sheet').close(); while((trail.at(-1) || '').startsWith('intro/')) trail.pop(); if(h !== 'intro' && trail.at(-1) !== 'intro') trail.push('intro'); go(h); },
-  ip(v){ const [n, p] = v.split(','); trail.pop(); go(`intro/${n}` + (p > 1 ? '/' + p : '')); },   // 上の「一覧」で、章の一覧へ戻れるように、ページは通った順に残さない
+  ip(v){ const [n, p] = v.split(','); slide = +p > (+cur.split('/')[2] || 1) ? 1 : -1; trail.pop(); go(`intro/${n}` + (p > 1 ? '/' + p : '')); },   // 上の「一覧」で、章の一覧へ戻れるように、ページは通った順に残さない
   iq(n){ I = null; trail.pop(); go(`intro/${n}/q`); },
   ians(i){
     const L = DATA.intro[I.n - 1].q, x = L[I.i], ok = +i === x[2]; if(I.pick == null){ I.pick = +i; if(!ok) I.ng.push(I.i); if(I.i + 1 === L.length && !S.intro.d.includes(I.n - 1)){ S.intro.d = [...S.intro.d, I.n - 1].sort(); save(); } }
@@ -622,6 +624,15 @@ document.addEventListener('click', e => {
   const a = e.target.closest('nav a'), o = a && keep[a.hash.slice(2)]; if(!o || a.hasAttribute('aria-current')) return;
   e.preventDefault(); resume = o; if(o.run) run = o.run; go(o.h);
 });
+// 「はじめに」の読むページを、横のスワイプでめくる（左へ＝次へ、右へ＝戻る）。最初のページで右へ・最後のページで左へは、少し動いて戻るだけ（一覧や練習問題へは、ボタンで進む）
+{ const m = $('#main'); let x0 = 0, y0 = 0, t0 = 0, dx = 0, md = 'v';   // md: null まだ決めていない・h 横・v 縦（何もしない）
+  const to = d => $(`#act ${d < 0 ? '.btn:not(.sub)' : '.sub'}[data-act^="ip:"]`), face = (t, o, s) => { V.style.transition = s; V.style.transform = t; V.style.opacity = o; };
+  m.addEventListener('touchstart', e => { const t = e.touches[0]; dx = 0; md = e.touches.length > 1 || !V.classList.contains('sw') || t.clientX < 24 || t.clientX > innerWidth - 24 ? 'v' : null; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); if(md === 'v') face('', '', ''); }, { passive: true });   // 画面の端からの動きは、端末の「戻る」に使われるので受けない
+  m.addEventListener('touchmove', e => { if(md === 'v') return; const t = e.touches[0], x = t.clientX - x0, y = t.clientY - y0; if(md === null){ if(Math.max(Math.abs(x), Math.abs(y)) < 10) return; md = Math.abs(x) > Math.abs(y) * 1.2 ? 'h' : 'v'; if(md === 'v') return; }
+    dx = to(x) ? x : x * .3; if(!calm.matches) face(`translateX(${dx * .85}px)`, 1 - Math.min(.5, Math.abs(dx) / 600), 'none'); }, { passive: true });
+  const end = e => { const h = md === 'h', b = h && e.type === 'touchend' && to(dx), a = Math.abs(dx); md = 'v'; if(!h) return; if(!b || a <= 60 && !(a > 25 && a / Math.max(1, Date.now() - t0) > .5)) return face('', '', calm.matches ? '' : 'transform .18s ease-out,opacity .18s ease-out');
+    face('', '', ''); if(!S.intro.w){ S.intro.w = true; save(); } A.ip(b.dataset.act.slice(3)); };
+  m.addEventListener('touchend', end); m.addEventListener('touchcancel', end); }
 document.addEventListener('focusin', e => { if(!$('#den').hidden && e.target.matches('#step input')) aim(e.target); });
 document.addEventListener('input', e => { const t = e.target; if(t.id === 'ans'){ past().a = t.value; save(); } if(t.tagName === 'TEXTAREA') grow(t); if(t.closest('#step')){ vals(); keepRun(); cbar(); } });
 document.addEventListener('change', async e => {
