@@ -293,7 +293,7 @@ points: () => ['要点解説', rangeBox() + byField(f => inR(DATA.arts.filter(a 
 art(id){
   const a = by(DATA.arts, id); if(!a) return null;
   const c = DATA.cards.filter(x => x.art === id), q = DATA.quiz.filter(x => x.art === id), p = DATA.past.filter(x => x.arts.includes(id)), k = DATA.calc.list.filter(x => x.art === id);
-  return ['要点解説', `<h2>${esc(a.name)}</h2><p><span class="tag">${ref(esc(a.no))}</span></p><p class="m" id="rkline">${rankLine(id)}</p><div class="card"><p>${rich(a.lead)}</p></div>`
+  return ['要点解説', `<h2>${esc(a.name)}</h2><p><span class="tag">${ref(esc(a.no))}</span></p><p class="m" id="rkline">${rankLine(id)}</p><div class="card"><p>${rich(a.lead)}</p></div>${DATA.why[id] ? `<div class="card"><h3>趣旨</h3><p>${rich(DATA.why[id])}</p></div>` : ''}`
     + a.secs.map(([h, l]) => { const o = h === '要件' || h === '手続の流れ' ? 'ol' : 'ul'; return `<div class="card"><h3>${rich(h)}</h3>${l.length === 1 ? `<p>${rich(l[0])}</p>` : `<${o}>${l.map(x => `<li>${rich(x)}</li>`).join('')}</${o}>`}</div>`; }).join('')
     + (DATA.write[id] ? `<div class="card"><h3>答案に書く文</h3><p class="m">先に自分で書いてから、開いて見比べてください。太字の言葉が抜けていないかを確かめます。</p><details class="wr"><summary>開いて見比べる</summary>${DATA.write[id].map(x => `<p>${rich(x)}</p>`).join('')}</details></div>` : '')
     + `<p class="m">参考：<a href="${a.src}" target="_blank" rel="noopener">${/laws\.e-gov/.test(a.src) ? '国税通則法（e-Gov法令検索）' : /tsusoku/.test(a.src) ? '国税庁 国税通則法基本通達（徴収部関係）' : '国税庁 国税徴収法基本通達'}</a></p><h2>この条文を練習する</h2>`
