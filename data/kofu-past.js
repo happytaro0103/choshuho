@@ -185,6 +185,7 @@ DATA.past.push(...[
  },
  {
   "id": "p6911",
+  "old": "平成31年4月5日現在の法令による出題です。骨子は、今の法令で書いています。",
   "field": "kofu",
   "arts": ["f88", "f82", "f86", "f87", "f823", "f83"],
   "title": "第69回 第一問 1",
@@ -217,7 +218,7 @@ DATA.past.push(...[
   ],
   "src": "https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/shikenkekka/69/pdf/mondai_kokuzei.pdf",
   "point": "https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/point2019/08.htm",
-  "note": "2の財産調査権限は「財産の調査」の分野に載せています。平成31年4月5日現在の法令による出題ですが、骨子は現在の法令によって書いています。",
+  "note": "2の財産調査権限は「財産の調査」の分野に載せています。",
   "orig": false
  }
 ]);

@@ -3,7 +3,7 @@
    ・開くたびに新しい index.html を確かめ、変わったファイルを全部そろえてから、まとめて入れ替える。画面とデータの版が、ばらばらにならない。
    ・前の版のファイルも、次の更新まで残す。通信が遅くて前の版で開いている途中に、新しい版がそろっても、読み込み中のファイルが消えないように。
    ・3秒でそろわなければ、保存してある版で開く。続きは裏で取り、次に開いたときに新しくなる。 */
-const CACHE = 'choshuho-cache-1', PAGE = self.registration.scope, WAIT = 3000;
+const PAGE = self.registration.scope, NAME = new URL(PAGE).pathname.replace(/\W/g, '') + '-cache-', CACHE = NAME + '1', WAIT = 3000;   // 保存の名前は、住所から作る（(住所の名前)-cache-1）
 
 const hash = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 10);
 
@@ -25,7 +25,7 @@ const once = () => busy || (busy = update().finally(() => busy = null));
 
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(once()); });
 // 同じドメインのほかのアプリの保存は消さない。自分の古い保存だけを消す
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('choshuho-cache-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith(NAME) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 
 self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url); if(q.method !== 'GET' || !u.href.startsWith(PAGE)) return;

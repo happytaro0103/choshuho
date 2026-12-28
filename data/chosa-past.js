@@ -115,6 +115,7 @@ DATA.past.push(...[
  },
  {
   "id": "p6912",
+  "old": "平成31年4月5日現在の法令による出題です。骨子は、今の法令で書いています。",
   "field": "chosa",
   "arts": ["a140", "a141", "a142", "a143", "a144", "a145", "a146", "a147", "a1462"],
   "title": "第69回 第一問 2",
@@ -149,7 +150,7 @@ DATA.past.push(...[
   ],
   "src": "https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/shikenkekka/69/pdf/mondai_kokuzei.pdf",
   "point": "https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/point2019/08.htm",
-  "note": "1の交付要求と参加差押えの異同は「交付要求・参加差押え」の分野に載せています。平成31年4月5日現在の法令による出題ですが、骨子は現在の法令によって書いています。",
+  "note": "1の交付要求と参加差押えの異同は「交付要求・参加差押え」の分野に載せています。",
   "orig": false
  }
 ]);
