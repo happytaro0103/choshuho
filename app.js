@@ -348,7 +348,7 @@ calc(id){
   if(!K || K.id !== id || K.fin && !resume) { K = { id, q: c.make(Math.random), i: 0, miss: false }; const s = limit('calc', K.q); K.T = s ? { left: s * 1000, end: 0, over: false } : null; }
   const q = K.q, s = q.steps[K.i];
   return ['計算', `<p><span class="tag">${ref(esc(c.law))}</span>${esc(c.name)}</p><div class="card"><p>${esc(q.intro)}</p>${q.facts.length ? `<table>${q.facts.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${esc(b)}</td></tr>`).join('')}</table>` : ''}${q.line ? `<ul class="tl">${q.line.map(([d, t, nm, k]) => `<li class="${k}"><span class="m">${esc(d)}${t ? '　' + esc(t) : ''}</span><br><b>${esc(nm)}</b></li>`).join('')}</ul>` : ''}</div>
-    <div class="card" id="step"><div class="sh"><p class="m">第${K.i + 1}段階（全${q.steps.length}段階）</p><button class="pill" id="dbtn" data-act="den" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg><span>電卓</span></button></div><h3>${esc(s.t)}</h3><p>${esc(s.h)}</p><p class="m" id="fx" hidden>${[...q.facts.map(([a, b]) => `${esc(a)} <b>${esc(b)}</b>`), ...(q.line || []).filter(x => /\d/.test(x[2])).map(([d, t, nm]) => `${esc(d)}${t ? ' ' + esc(t) : ''} <b>${esc(nm)}</b>`)].join('／')}</p>${s.f.map(([t, , u]) => `<label class="in"><span>${esc(t)}</span><input type="text" inputmode="numeric" autocomplete="off">${u || '万円'}</label>`).join('')}<div id="ex" aria-live="polite"></div></div>`, `<div class="row" id="cb">${btn('show', '答えを見る', 1)}${btn('check', '答え合わせ')}</div>`];
+    <div class="card" id="step"><div class="sh"><p class="m">第${K.i + 1}段階（全${q.steps.length}段階）</p><button class="pill" id="dbtn" data-act="den" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg><span>電卓</span></button></div><h3>${esc(s.t)}</h3><p>${esc(s.h)}</p><p class="m" id="fx" hidden>${[...q.facts.map(([a, b]) => `${esc(a)} <b>${esc(b)}</b>`), ...(q.line || []).filter(x => /\d/.test(x[2])).map(([d, t, nm]) => `${esc(d)}${t ? ' ' + esc(t) : ''} <b>${esc(nm)}</b>`)].join('／')}</p>${s.f.map(([t, , u]) => `<label class="in"><span>${esc(t)}</span><input type="text" inputmode="none" autocomplete="off">${u || '万円'}</label>`).join('')}<div id="ex" aria-live="polite"></div></div>`, `<div class="row" id="cb">${btn('show', '答えを見る', 1)}${btn('check', '答え合わせ')}</div>`];
 },
 pasts(){
   const row = p => { const o = S.past[p.id]; return link('past/' + p.id, p.title, (kept(p) && !donePast(p) ? '1回分を通す用　' : '') + `目安${p.mins}分` + (o && o.s != null ? `　前回${o.s}／${p.points.length}項目` : o && o.a ? '　書きかけ' : '') + (o && o.z && o.z.s != null ? `　構成だけ${o.z.s}項目` : '')); };
@@ -470,10 +470,10 @@ function draw(top){
   if(k === 'past'){ const t = $('#ans'), was = scored === a; if(t){ t.value = sheetOf(a).a; grow(t); } else $$('[data-act^="gr:"]').forEach(e => e.disabled = true); points(); if(was && (resume || rec && bk)){ A.score(0, $('[data-act=score]')); if(rec && pos[h]) $('#main').scrollTop = pos[h]; } }
   if(resume){ $('#main').scrollTop = resume.y || 0; resume = null; }
 }
-// 電卓。tg は答えを入れる欄。開いている間は、欄を押してもキーボードを出さない
+// 電卓。tg は答えを入れる欄。欄を押すと開く。スマホのキーボードは出さない（パソコンでは、キーボードからも打てる）
 const dn = Den.make(); let tg = null;
 const face = () => { const t = Den.text(dn); $('#dv').textContent = t; $('#dv').classList.toggle('long', t.length > 9); $('#dm').textContent = Den.marks(dn); };
-const aim = e => { const on = !$('#den').hidden, d = $('#dbtn'); if(d){ d.setAttribute('aria-expanded', on); d.lastChild.textContent = on ? '閉じる' : '電卓'; $('#fx').hidden = !on || !$('#cb'); } const i = $$('#step input'); tg = !on ? null : e || i.find(x => !x.value) || i[0] || null; i.forEach(x => { x.inputMode = on ? 'none' : 'numeric'; x.classList.toggle('tg', x === tg); }); cbar(); };
+const aim = e => { const on = !$('#den').hidden, d = $('#dbtn'); if(d){ d.setAttribute('aria-expanded', on); d.lastChild.textContent = on ? '閉じる' : '電卓'; $('#fx').hidden = !on || !$('#cb'); } const i = $$('#step input'); tg = !on ? null : e || i.find(x => !x.value) || i[0] || null; i.forEach(x => x.classList.toggle('tg', x === tg)); cbar(); };
 // 電卓を開いている間は、計算に使う数字と入力欄が見えるように、答えの欄が全部埋まるまで「答え合わせ」を出さない
 const cbar = () => { if($('#cb')) $('#act').hidden = !$('#den').hidden && $$('#step input').some(x => !x.value.trim()); };
 const vals = () => { K.v = $$('#step input').map(x => x.value); };   // 計算の途中の答えを覚えておく
@@ -599,7 +599,7 @@ const A = {
   async copy(_, b){ let ok = true; try{ await navigator.clipboard.writeText(JSON.stringify({ ...S, exportedAt: new Date().toISOString() })); }catch(e){ ok = false; } b.textContent = ok ? 'コピーしました' : 'コピーできませんでした'; },
   pickfile: () => $('#file').click(), import: () => offer($('#paste').value),
   shut: () => $('#sheet').close(), fields: openFields, pin(v){ S.pin = v; save(); const m = $('#main'), y = m.scrollTop; draw(true); m.scrollTop = y; const b = $('[data-act=fields]'); if(b) b.focus({ preventScroll: true }); },
-  den(){ const d = $('#den'); d.hidden = !d.hidden; aim(); face(); if(!d.hidden){ if(innerHeight < 480 && tg) tg.scrollIntoView({ block: 'center' }); else seat(); } },
+  den(e){ const d = $('#den'); d.hidden = !d.hidden; aim(e instanceof Element ? e : null); face(); if(!d.hidden){ if(innerHeight < 480 && tg) tg.scrollIntoView({ block: 'center' }); else seat(); } },
   key(k){ Den.press(dn, k); face(); },
   put(){ const t = Den.text(dn); if(!tg || tg.readOnly || !/\d/.test(t)) return; tg.value = t; vals(); keepRun(); dn.end = true; const i = $$('#step input'), n = i[i.indexOf(tg) + 1]; aim(n && !n.value ? n : tg); if(!$('#act').hidden && innerHeight >= 480) seat(); },
   importNo(){ incoming = null; $('#im').innerHTML = ''; },
@@ -638,6 +638,7 @@ document.addEventListener('click', e => {
     face('', '', ''); if(!S.intro.w){ S.intro.w = true; save(); } A.ip(b.dataset.act.slice(3)); };
   m.addEventListener('touchend', end); m.addEventListener('touchcancel', end); }
 document.addEventListener('focusin', e => { if(!$('#den').hidden && e.target.matches('#step input')) aim(e.target); });
+document.addEventListener('click', e => { if($('#den').hidden && e.target.matches('#step input:not([readonly])')) A.den(e.target); });   // 答えの欄を押すと、電卓を開く
 document.addEventListener('input', e => { const t = e.target; if(t.id === 'ans'){ past().a = t.value; save(); } if(t.tagName === 'TEXTAREA') grow(t); if(t.closest('#step')){ vals(); keepRun(); cbar(); } });
 document.addEventListener('change', async e => {
   const t = e.target;
