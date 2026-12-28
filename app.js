@@ -19,11 +19,11 @@ const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFull
 /* ---------- 学習記録 ----------
    items[id] = { c:回数, k:正解数, l:最後の結果(0 忘れた・0.5 あいまい・1 言えた), iv:間隔(日), due:次に出す日, d:最後に解いた日, n:復習の日が来てから続けて正解した回数（初めの正解も1回） }
    calc[id] = { c, k, l:最後の結果, d:日, iv, due, n }（iv・due・n は items と同じ）   past[id] は newSheet の所に書いてある   r: 過去問の記録の形の番号（形を変えたら増やす）
-   exam:試験日   full:カードを全部隠すか   clk:過去問の時計 { id, end:終わる時刻, left:止めたときの残り(ミリ秒) }
+   exam:自分で選んだ試験日（空なら自動。exam.js）   full:カードを全部隠すか   clk:過去問の時計 { id, end:終わる時刻, left:止めたときの残り(ミリ秒) }
    look:外観モード   range:絞り込む重要度   rank:自分で変えた重要度   time:時間制限   pin:自分で選んだ分野（AB- か C- と分野の id）   fit:復習の日を合わせてある試験日
    days[日] = { c:解いた数, k:正解数, m:新しく定着した数, p:採点した過去問 }
    intro: 「はじめに」 { d:終えた章の番号（0から）, s:始めたか, off:案内を出さないか, w:スワイプでめくったことがあるか } */
-const APP = 'choshuho', blank = () => ({ app: APP, v: 1, r: 2, pin: '', look: 'auto', exam: '2027-08-03', fit: '', full: false, range: 'ABC', rank: {}, clk: null, time: { quiz: '0', calc: '0', cards: '0' }, items: {}, calc: {}, past: {}, days: {}, intro: { d: [], s: false, off: false, w: false } });
+const APP = 'choshuho', blank = () => ({ app: APP, v: 1, r: 2, pin: '', look: 'auto', exam: '', fit: '', full: false, range: 'ABC', rank: {}, clk: null, time: { quiz: '0', calc: '0', cards: '0' }, items: {}, calc: {}, past: {}, days: {}, intro: { d: [], s: false, off: false, w: false } });
 const num = (x, lo, hi) => typeof x === 'number' && isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo;
 // 続けて正解した回数。これを持たない前の記録は、間隔から決める
 const runOf = x => typeof x.n === 'number' ? num(x.n, 0, 1e6) : x.l !== 1 ? 0 : Math.min(x.k, x.iv >= 30 ? 4 : x.iv >= 14 ? 3 : x.iv >= 7 ? 2 : 1);
@@ -99,7 +99,7 @@ function save(){ seen = today() + JSON.stringify(S); saveOk = put(KEY, JSON.stri
 /* 次に出すまでの日数（忘却曲線。ブラックジャック版・バカラ版と同じ 1→3→7→14→30日）。忘れたら1日に戻し、あいまいは2日。初めから言えたら3日から。期日より前に解いたときは延ばさない。
    試験の60日前からは最長14日、30日前からは、続けて正解が2回以下のものだけ最長7日にする。
    試験前の最後の確認は、試験の18〜5日前に問題ごとに散らす（1日に集まらないように）。それに正解したら、試験の前にはもう出さない。 */
-const left = () => { const m = S.exam.match(/(\d+)-(\d+)-(\d+)/); return m ? Math.round(Date.UTC(m[1], m[2] - 1, m[3]) / 864e5) - today() : 0; };
+const left = () => EXAM.pick(S.exam, today()).left;
 const spread = (id, n) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7) % n, lastDay = id => 5 + spread(id, 14);   // 最後の確認を、試験の何日前にするか
 function next(o, g, id){                                 // { iv:間隔, day:今日から何日後か, n:続けて正解した回数, end:試験の前にはもう出さないか }
   const wait = o ? o.due - today() : 0, d = left();
@@ -111,7 +111,7 @@ function next(o, g, id){                                 // { iv:間隔, day:今
   return { iv, day, n };
 }
 // 試験日が変わったら、最後の確認より後になっている復習の日を、最後の確認の日に合わせる（設定の画面を離れてから。日付を選んでいる途中の値では動かさない）
-function fitExam(){ if(S.fit === S.exam) return; S.fit = S.exam; const t = today(), d = left(); if(d > 0) [S.items, S.calc].forEach(m => Object.entries(m).forEach(([id, o]) => { const f = t + d - lastDay(id); if(o.due > f && f > t) o.due = f; })); save(); }
+function fitExam(){ const e = EXAM.pick(S.exam, today()).date; if(S.fit === e) return; S.fit = e; const t = today(), d = left(); if(d > 0) [S.items, S.calc].forEach(m => Object.entries(m).forEach(([id, o]) => { const f = t + d - lastDay(id); if(o.due > f && f > t) o.due = f; })); save(); }
 // 答えた後の案内。次にいつ出すかと、何段階目か
 const plan = (o, id) => { if(!o) return ''; const d = o.due - today(), e = left(); return o.l === 1 && e > 0 && d > e ? '試験の前の確認は、終わりました。' : (id && run.ids.slice(run.i + 1).includes(id) ? 'この回の中で、もう一度出します。そのあとは、' : '次は、') + `${d}日後に確認します${o.n < 4 ? `（定着まで、あと${4 - o.n}回正解）` : ''}。`; };
 const newly = u => u && u[2] ? '<p class="res ok-t">この問題は、定着しました。</p>' : '';
@@ -282,7 +282,7 @@ home(){
   const top = n ? `<h3>今日の復習が${n}問あります</h3>${n > ART ? `<p class="m">1回${ART}問ずつ、大事なものから出します。${n > ART * 3 ? '全部終わらなくても、時間で切り上げてかまいません。残りは、次の日にまた大事なものから出します。' : ''}</p>` : ''}${rev(1)}`
     : f.length ? '' : '<h3>今日の復習は終わりました</h3>' + (more ? `<p class="m">重要度${[...S.range].join('・')}は、ひととおり終わりました。重要度${more[0]}に、まだ見ていないものが${more[1]}問あります。</p>${btn('range:' + more[0], `重要度${more[0]}も加える`)}` : '') + rev(!more && !cr);
   const way = cr ? `<div class="card"><div class="sh"><h3>今の分野の進め方</h3><button class="pill" data-act="fields">分野を変える</button></div><p class="m" style="margin:0">${cr.f.name}${cr.own ? '（自分で選んだ分野）' : ''}</p><ol class="way">${cr.steps.map((x, i) => { const y = x[4] >= x[5], on = x === cr.now; return `<li><button data-act="step:${x[0]}"${on ? ' aria-current="step"' : ''}><i>${y ? CK : i + 1}</i><b>${x[1]}</b><span class="m">${y ? '<span class="sr">終わり　</span>' : ''}${x[4]}／${x[5]}${x[2]}</span></button></li>`; }).join('')}</ol>${go2}${top ? '' : rev()}</div>` : '';
-  return ['国税徴収法トレーニング', (get(KEY + 'Broken') ? `<div class="card"><h3>前の記録を読み込めませんでした</h3><p class="m">元のデータは残してあります。ファイルに取り出してから、消してください。</p><div class="row">${btn('broken', 'エクスポート', 1)}${btn('brokenDel', '消す', 1)}</div></div>` : '') + (d > 0 ? `<p class="m">試験日まで、あと${d}日${today() >= APPLY[0] && today() <= APPLY[1] ? '<br>受験の申込みは、4月2日〜20日の予定です。必ず公告で確かめてください。' : ''}</p>` : '') + stats([[`${g3}／${all0}`, '定着' + some], [g1, '1回以上正解'], [td.c + td.p, '今日解いた']]) + (d < 0 ? '<p class="m">試験日を過ぎました。次の試験日は、設定で変えられます。</p>' : '') + (top || out ? `<div class="card">${top}${out ? `<p class="m" style="margin-top:10px">選んでいない重要度にも、復習の時期のものが${out}問あります。</p>` : ''}</div>` : '') + way + (d > 0 && d <= 60 && YEARS.some(y => !y.list.every(donePast)) ? '<h2>1回分を通して解く</h2>' + list([link('years', '本番と同じ2時間で解く', '時間配分と、書く速さを確かめる')]) : '') + (next.length ? '<h2>次に解く計算・過去問</h2>' + list(next) : '') + (again.length ? '<h2>もう一度解く過去問・事例</h2>' + list(again) : '') + '<h2>学び方を選ぶ</h2>' + list([link('points', '要点解説', '条文の要件・限度・趣旨'), link('cards', '理論の暗記', '穴埋めで思い出す'), link('quizzes', '一問一答', '期限・数字・似た制度の違い'), link('calcs', '計算', '限度額と配当を段階ごとに解く'), link('pasts', '過去問・事例', '時間を計って書き、採点する')])
+  return ['国税徴収法トレーニング', (get(KEY + 'Broken') ? `<div class="card"><h3>前の記録を読み込めませんでした</h3><p class="m">元のデータは残してあります。ファイルに取り出してから、消してください。</p><div class="row">${btn('broken', 'エクスポート', 1)}${btn('brokenDel', '消す', 1)}</div></div>` : '') + `<p class="m">${EXAM.home(S.exam, today())}${today() >= APPLY[0] && today() <= APPLY[1] ? '<br>受験の申込みは、4月2日〜20日の予定です。必ず公告で確かめてください。' : ''}</p>` + stats([[`${g3}／${all0}`, '定着' + some], [g1, '1回以上正解'], [td.c + td.p, '今日解いた']]) + (top || out ? `<div class="card">${top}${out ? `<p class="m" style="margin-top:10px">選んでいない重要度にも、復習の時期のものが${out}問あります。</p>` : ''}</div>` : '') + way + (d > 0 && d <= 60 && YEARS.some(y => !y.list.every(donePast)) ? '<h2>1回分を通して解く</h2>' + list([link('years', '本番と同じ2時間で解く', '時間配分と、書く速さを確かめる')]) : '') + (next.length ? '<h2>次に解く計算・過去問</h2>' + list(next) : '') + (again.length ? '<h2>もう一度解く過去問・事例</h2>' + list(again) : '') + '<h2>学び方を選ぶ</h2>' + list([link('points', '要点解説', '条文の要件・限度・趣旨'), link('cards', '理論の暗記', '穴埋めで思い出す'), link('quizzes', '一問一答', '期限・数字・似た制度の違い'), link('calcs', '計算', '限度額と配当を段階ごとに解く'), link('pasts', '過去問・事例', '時間を計って書き、採点する')])
     + rangeBox() + '<h2>分野ごとの進み具合</h2>' + legend + fields() + `<h2>使い方と記録</h2>` + list([link('intro', 'はじめに', '初めて学ぶ方へ。全体の流れと言葉'), link('howto', '使い方', '進め方の例、復習と定着のしくみ'), link('set/data', 'エクスポート', expOld() ? 'そろそろエクスポートしておくと安心です' : '記録をファイルに残す・別の端末に移す')])];
 },
 intro(n, q){   // はじめに。中身は data/intro.js。1章ごとに、読むページ（intro/1、intro/1/2…）と練習問題（intro/1/q）がある
@@ -383,7 +383,7 @@ log(){
     + `<p><a class="go" href="#/set/data">エクスポート・インポート・削除</a></p>`];
 },
 set: () => ['設定', `<h2 class="sec">表示</h2><div class="card">${item('外観モード', '<div id="lookbox">' + lookBox() + '</div>', '「自動」は、端末の設定に合わせます。')}${item('文字の大きさ', '<div id="sizebox">' + sizeBox() + '</div>', 'このサイトのほかのアプリにも、同じ大きさが使われます。')}</div>
-  <h2 class="sec">練習</h2><div class="card">${item('試験日', `<input type="date" id="exam" aria-label="試験日" value="${esc(S.exam)}">`, '初めの日付は、国税審議会の予定（2027年8月3日〜5日）の初日です。公告が出たら、国税徴収法の試験日に直してください。試験が近づくと、復習の間隔が短くなります。')}</div>
+  <h2 class="sec">練習</h2><div class="card">${item('試験日', `<input type="date" id="exam" aria-label="試験日" value="${EXAM.pick(S.exam, today()).date}">`, `<span id="examnote" tabindex="-1">${EXAM.note(S.exam, today())}</span><br>公告が出たら、国税徴収法の試験日を選んでください。試験が近づくと、復習の間隔が短くなります。`)}</div>
   <h2 class="sec">時間制限</h2><div class="card">${Object.keys(TIME).map(k => `<div class="it" id="t_${k}">${timeBox(k)}</div>`).join('')}<p class="m">「ゆっくり・標準・速い」は、問題の長さに合わせて1問ごとに時間が変わります。「指定」は、どの問題も同じ時間になります。数字を押すと、入力もできます。時間を過ぎても最後まで解けますが、記録では正解に数えません。</p></div>
   <p class="mid"><button class="tx" data-act="reset">設定を初期値に戻す</button></p>
   <h2 class="sec" id="data">学習記録</h2><p id="msg" class="res ok-t" role="status"></p><div class="card"><div class="it"><h3>別の端末に移す</h3><p class="m">記録は、この端末のブラウザの中だけに保存します。機種を変えるときや、記録が消えたときのために、ときどきエクスポートしておいてください。移すときは、そのファイルを新しい端末でインポートします。</p>
@@ -611,6 +611,7 @@ const A = {
   look(v){ S.look = v; save(); look(); $('#lookbox').innerHTML = lookBox(); $(`[data-act="look:${v}"]`).focus(); },
   size(d){ const i = Math.min(SIZE.length - 1, Math.max(0, sizeAt() + +d)); put('bjTextScale', String(SIZE[i])); look(); $('#sizebox').innerHTML = sizeBox(); ($(`[data-act="size:${d}"]:not([disabled])`) || $('#sizebox button:not([disabled])')).focus({ preventScroll: true }); $('#sizebox').scrollIntoView({ block: 'nearest' }); },
   reset(){ if(!confirm('設定を初期値に戻しますか。外観モード、文字の大きさ、試験日、時間制限、暗記の隠し方、絞り込む重要度、自分で変えた重要度、自分で選んだ分野が、最初の状態に戻ります。「はじめに」の案内も、また出るようになります。学習記録はそのままです。')) return; const { look: l, exam, time, full, range, rank, pin } = blank(); Object.assign(S, { look: l, exam, time, full, range, rank, pin }); S.intro.off = false; Object.keys(own).forEach(k => delete own[k]); K = null; put('bjTextScale', '1'); save(); look(); draw(true); },
+  examAuto(){ S.exam = ''; save(); $('#exam').value = EXAM.pick('', today()).date; $('#examnote').innerHTML = EXAM.note('', today()); $('#examnote').focus({ preventScroll: true }); },
   del(){ if(!confirm('学習記録と答案を、すべて削除します。設定は残ります。すぐ後なら「削除の前に戻す」で戻せます。')) return; swap('削除', { ...blank(), look: S.look, exam: S.exam, time: S.time, full: S.full, range: S.range, rank: S.rank, pin: S.pin }); toast('削除しました。'); },
   undo(){ const u = parse(get(KEY + 'Undo')), d = u && clean(u.state); if(!d || !confirm(`${u.kind}の前の記録に戻します。今の記録は消えます。${u.kind === '削除' ? '設定はそのままです。' : '設定も、前の状態に戻ります。'}`)) return;
     if(u.kind === '削除') ['look', 'exam', 'time', 'full', 'range', 'rank', 'pin'].forEach(k => d[k] = S[k]); S = d; run = K = here = null; keep = {}; keepRun(); save(); put(KEY + 'Undo', null); look(); toast('元に戻しました。'); },
@@ -643,7 +644,7 @@ document.addEventListener('input', e => { const t = e.target; if(t.id === 'ans')
 document.addEventListener('change', async e => {
   const t = e.target;
   if(t.dataset.own){ const k = t.dataset.own, a = $$(`[data-own="${k}"]`).map(e => e.value.normalize('NFKC').trim()); setOwn(k, a.every(x => /^\d*$/.test(x)) && a.some(x => x) ? a.reduce((s, x) => s * 60 + +x, 0) : parseInt(S.time[k])); if(!a.every(x => /^\d*$/.test(x)) || !a.some(x => x)) $(`#t_${k} .rng`).textContent = '数字で入れてください。'; }
-  else if(t.id === 'exam'){ S.exam = t.value; save(); }
+  else if(t.id === 'exam'){ S.exam = t.value; save(); $('#examnote').innerHTML = EXAM.note(S.exam, today()); }
   else if(t.id === 'file' && t.files[0]){ offer(t.files[0].size < 5e6 ? await t.files[0].text() : ''); t.value = ''; }
 });
 document.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.isComposing && e.target.matches('#step input') && !e.target.readOnly) A.check(); });
