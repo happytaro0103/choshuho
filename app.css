@@ -73,7 +73,7 @@ select,input[type=date]{font:inherit;color:var(--text);background:var(--bg);bord
 .gr{padding:12px 0;border-bottom:1px solid var(--line)}.gr:first-child{padding-top:0}.gr:last-child{border:0;padding-bottom:0}.gr p{margin:0 0 8px}.gr .seg{margin:0}.gr .seg button{padding:0 4px;font-size:min(.8125rem,3.6vw)}.gr .seg [disabled][aria-pressed=true]{opacity:1;color:var(--on)}
 .res{font-weight:700}.ok-t{color:var(--main)}.ng-t{color:var(--ng)}
 .doc p{margin:0 0 6px}.doc .h{font-weight:700;margin-top:12px}.doc .i{padding-left:1.4em;text-indent:-1.4em}
-.timer{display:flex;align-items:center;gap:12px;margin-bottom:12px}.timer b{font-size:1.4rem;font-variant-numeric:tabular-nums;flex:1;line-height:1.3}.timer .btn{width:auto;margin:0;min-height:44px;padding:6px 18px}
+
 .doc>.h:first-child{margin-top:0}
 #err{margin:0;padding:8px 16px;text-align:center;font-size:.8125rem;background:var(--ngsoft);color:var(--ng);flex-shrink:0}
 .blank.full{display:block;width:100%;border-radius:4px}

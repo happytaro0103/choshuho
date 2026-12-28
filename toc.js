@@ -6,9 +6,9 @@ const Toc = (() => {
   D.id = 'toc'; D.hidden = true; D.setAttribute('aria-label', '目次'); D.innerHTML = '<button type="button" class="bk" data-i="back" hidden></button><div></div>'; $('header').after(D);
   let L = [], at = -1, back = null, key = '';
   const top = e => e.getBoundingClientRect().top - M.getBoundingClientRect().top;
-  const name = i => { const x = L[i]; if(!x) return '問題の初め'; let p = ''; for(let j = i, d = x.d; j-- > 0 && d > 0;) if(L[j].d < d){ d = L[j].d; p = L[j].s + '　' + p; } return p + x.s; };
+  const name = i => { const x = L[i]; let p = ''; for(let j = i, d = x.d; j-- > 0 && d > 0;) if(L[j].d < d){ d = L[j].d; p = L[j].s + '　' + p; } return [p, x.s]; };
   // 見出しの上に少し余白が残っていても、その見出しを読んでいるとみなす。画面の外の見出しは、読み終えたものとして数える
-  function look(){ if(B.hidden) return; let i = -1; L.forEach((x, j) => { if(x.e.isConnected && x.e.offsetParent && top(x.e) < Math.min(90, M.clientHeight / 2)) i = j; }); if(i === at) return; at = i; const t = i < 0 ? '目次' : name(i); B.firstChild.textContent = t; B.setAttribute('aria-label', (i < 0 ? '' : '今見ている所：' + t + '。') + '目次を開く'); }
+  function look(){ if(B.hidden) return; let i = -1; L.forEach((x, j) => { if(x.e.isConnected && x.e.offsetParent && top(x.e) < Math.min(90, M.clientHeight / 2)) i = j; }); if(i === at) return; at = i; const [p, s] = i < 0 ? ['', '目次'] : name(i), t = p + s; B.classList.toggle('long', t.length > 8); B.firstChild.innerHTML = '<em></em><b></b>'; B.querySelector('em').textContent = p; B.querySelector('b').textContent = s; B.setAttribute('aria-label', (i < 0 ? '' : '今見ている所：' + t + '。') + '目次を開く'); }
   function shut(focus){ if(D.hidden) return; D.hidden = true; B.setAttribute('aria-expanded', false); if(focus) B.focus({ preventScroll: true }); }
   const row = (t, d, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.dataset.i = i; b.style.paddingLeft = 20 + d * 18 + 'px'; return b; };
   function open(){
@@ -16,7 +16,7 @@ const Toc = (() => {
     L.forEach((x, i) => { if(!x.e.offsetParent) return; const b = row(x.t, x.d, i); if(i === at) b.setAttribute('aria-current', 'location'); l.append(b); });
     D.hidden = false; B.setAttribute('aria-expanded', true); const m = M.getBoundingClientRect(); D.style.top = m.top + 'px'; D.style.maxHeight = Math.max(170, Math.min(m.height, innerHeight * .7)) + 'px'; D.style.width = m.width + 'px';
     const c = l.querySelector('[aria-current]'); l.scrollTop = c ? c.offsetTop - l.clientHeight / 2 + c.offsetHeight / 2 : 0; }
-  const mark = () => { back = { y: M.scrollTop, t: at < 0 ? '問題の初め' : name(at) }; };   // 移る前の場所を覚える
+  const mark = () => { back = { y: M.scrollTop, t: at < 0 ? '問題の初め' : name(at).join('') }; };   // 移る前の場所を覚える
   D.addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; const y = b.dataset.i === 'back' ? back.y : M.scrollTop + top(L[b.dataset.i].e) - 18; mark(); shut(true); M.scrollTop = y; look(); });
   B.addEventListener('click', () => D.hidden ? open() : shut());
   document.addEventListener('pointerdown', e => { if(!D.contains(e.target) && !B.contains(e.target)) shut(); });
