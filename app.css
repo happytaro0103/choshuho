@@ -113,3 +113,4 @@ main:has(.sw){overflow-x:hidden;touch-action:pan-y pinch-zoom}
 /* 要点の問題 */
 .qh{display:flex;flex-wrap:wrap;gap:0 14px}.pn i{flex:0 1 18px}.pn .c{flex:0 1 40px}
 .go1 .btn{margin-top:4px;padding:8px 1px;text-wrap:balance}.go1~.way{margin:14px 0 0}.go1~.tip{margin:10px 0 0}
+.wq{padding:12px 0;border-bottom:1px solid var(--line)}.wq:last-child{border:0}.wq p{margin-bottom:8px}

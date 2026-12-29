@@ -259,6 +259,8 @@ function weakFirst(a){ const w = x => { const o = S.items[x.id]; return !o ? 1 :
 // 過去問を、試験の回ごとにまとめる
 const part = p => /第二問/.test(p.title) ? 2 : 1;
 // 問題文にほかの問も入っている問題で、この画面ではどの問に答えるか
+// 答案の欄を分ける問い。問1〜が2つ以上あればそれ、なければ、答える⑴⑵（採点の項目の頭か、問題文の「⑴及び⑵」で見分ける。事実の番号の⑴⑵は、分けない）
+const headsOf = p => { const u = m => [...new Set(m || [])], q = u(p.text.match(/^問[1-9]/gm)); if(onlyOf(p)) return []; if(q.length > 1) return q; let s = u(p.points.join('\n').match(/^[⑴-⑼]/gm)); if(s.length < 2 && /⑴及び⑵/.test(p.text)) s = u(p.text.slice(Math.max(0, p.text.search(/^問[1-9]/m))).match(/^[⑴-⑼]/gm)); return s.length > 1 ? s.sort() : []; };
 const onlyOf = p => { const m = p.title.match(/ (問\d+)$/), n = new Set(p.text.match(/^問\d+/gm)); return !p.orig && m && n.size > 1 ? m[1] : ''; };
 const YEARS = [...new Set(DATA.past.filter(p => !p.orig).map(p => p.title.match(/^第\d+回(?: 再試験)?/)[0]))].map(n => ({ id: n.match(/\d+/)[0] + (/再/.test(n) ? 's' : ''), name: n, list: DATA.past.filter(p => !p.orig && p.title.match(/^第\d+回(?: 再試験)?/)[0] === n).sort((x, y) => x.title.replace(/一/g, '1').replace(/二/g, '2') < y.title.replace(/一/g, '1').replace(/二/g, '2') ? -1 : 1) })).sort((x, y) => x.id < y.id ? 1 : -1);
 
@@ -397,7 +399,7 @@ past(id){
     ${o.f ? (o.a ? `<h2>前回の答案</h2><div class="card pre">${esc(o.a)}</div>` : '') + btn('score', '前回の採点を見る', 1) : `${btn('score', '骨子を見て採点する')}`}
     <div id="sc" hidden><h2>答案の骨子</h2><div class="card"><ul>${p.outline.map(x => `<li>${rich(x)}</li>`).join('')}</ul></div><h2>関係する要点</h2>${list(p.arts.map(a => { const x = by(DATA.arts, a); return link('art/' + a, x.name, x.no, null, a); }))}${p.note ? `<div class="card"><h3>注意</h3><p>${rich(p.note)}</p></div>` : ''}
     <h2>採点</h2><div class="card"><div id="grs">${marksBox(p)}</div><p id="pt" class="res" style="margin-top:12px" aria-live="polite"></p>${o.f ? '' : `<p class="m">「一部」は、0.5項目として数えます。${b ? '文になっていなくても、条文と結論が合っていれば「書けた」です。' : '言葉や数字が抜けていたら「一部」です。'}選んでいない項目は「書けなかった」になります。</p>`}</div>
-    <p class="m">骨子と採点項目は、このアプリが独自に作ったものです。公式の解答ではありません。${p.point ? `<a href="${p.point}" target="_blank" rel="noopener">国税庁「出題のポイント」</a>` : ''}</p>${o.f ? recBox(p) : btn('done', 'この採点を記録する')}</div>`, '', '', o.f ? null : { key: id, size: 'min', t: b ? '構成' : '答案', open: b ? '構成を書く' : '答案を書く', act: btn('score', '採点する'), html: `<label class="m" for="ans">${b ? '使う条文・結論・金額だけを、問ごとに書き出します（紙でも、頭の中でもかまいません）' : '答案（書かずに、頭の中で組み立ててもかまいません）'}</label><textarea id="ans" maxlength="20000"></textarea>` }];
+    <p class="m">骨子と採点項目は、このアプリが独自に作ったものです。公式の解答ではありません。${p.point ? `<a href="${p.point}" target="_blank" rel="noopener">国税庁「出題のポイント」</a>` : ''}</p>${o.f ? recBox(p) : btn('done', 'この採点を記録する')}</div>`, '', '', o.f ? null : { key: id, size: 'min', t: b ? '構成' : '答案', open: b ? '構成を書く' : '答案を書く', act: btn('score', '採点する'), html: headsOf(p).length ? Ans.parts.html(headsOf(p), o.a, b ? '構成' : '答え') : `<label class="m" for="ans">${b ? '使う条文・結論・金額だけを、問ごとに書き出します（紙でも、頭の中でもかまいません）' : '答案（書かずに、頭の中で組み立ててもかまいません）'}</label><textarea id="ans" maxlength="20000"></textarea>` }];
 },
 log(){
   const sum = a => { const l = a.map(rec).filter(Boolean); return [l.reduce((t, o) => t + o.c, 0), rate(l)]; }, days = dayList();
@@ -528,7 +530,7 @@ function draw(top){
   if(k === 'intro'){ if(!S.intro.s && a){ S.intro.s = true; save(); } if(b === 'q' && I.pick != null) A.ians(I.pick); }
   if(k === 'run' && run && run.pick != null && run.i < run.ids.length) A.ans(run.pick);
   if(moved) $('#ttl').focus({ preventScroll: true }); moved = true;
-  if(k === 'past' && $('#sc')){ const t = $('#ans'), was = scored === a; if(t){ t.value = sheetOf(a).a; grow(t); } else $$('[data-act^="gr:"]').forEach(e => e.disabled = true); points(); if(was && (resume || rec && bk)){ A.score(); if(rec && pos[h]) $('#main').scrollTop = pos[h]; } }
+  if(k === 'past' && $('#sc')){ const t = $$('#ab textarea'), was = scored === a; if(t.length){ if(t[0].id === 'ans') t[0].value = sheetOf(a).a; t.forEach(grow); } else $$('[data-act^="gr:"]').forEach(e => e.disabled = true); points(); if(was && (resume || rec && bk)){ A.score(); if(rec && pos[h]) $('#main').scrollTop = pos[h]; } }
   if(resume){ $('#main').scrollTop = resume.y || 0; resume = null; } if($('#v .begin')) $('#main').scrollTop = 0;   // 始める画面は、いつも先頭から
 }
 // 電卓。tg は答えを入れる欄。欄を押すと開く。スマホのキーボードは出さない（パソコンでは、キーボードからも打てる）
@@ -713,7 +715,7 @@ document.addEventListener('click', e => {
   m.addEventListener('touchend', end); m.addEventListener('touchcancel', end); }
 document.addEventListener('focusin', e => { if(!$('#den').hidden && e.target.matches('#step input')) aim(e.target); });
 document.addEventListener('click', e => { if($('#den').hidden && e.target.matches('#step input:not([readonly])')) A.den(e.target); });   // 答えの欄を押すと、電卓を開く
-document.addEventListener('input', e => { const t = e.target; if(t.id === 'ans'){ past().a = t.value; save(); } if(t.tagName === 'TEXTAREA') grow(t); if(t.closest('#step')){ vals(); keepRun(); } });
+document.addEventListener('input', e => { const t = e.target; if(t.id === 'ans' || t.dataset.h){ past().a = t.dataset.h ? Ans.parts.join() : t.value; save(); } if(t.tagName === 'TEXTAREA') grow(t); if(t.closest('#step')){ vals(); keepRun(); } });
 document.addEventListener('change', async e => {
   const t = e.target;
   if(t.dataset.own){ const k = t.dataset.own, a = $$(`[data-own="${k}"]`).map(e => e.value.normalize('NFKC').trim()); setOwn(k, a.every(x => /^\d*$/.test(x)) && a.some(x => x) ? a.reduce((s, x) => s * 60 + +x, 0) : parseInt(S.time[k])); if(!a.every(x => /^\d*$/.test(x)) || !a.some(x => x)) $(`#t_${k} .rng`).textContent = '数字で入れてください。'; }
@@ -735,7 +737,7 @@ addEventListener('hashchange', () => draw());
 function sync(){
   if(!saveOk){ save(); if(!saveOk) return; }   // 保存できていない間は、読み直さない（書いたものが消えるため）
   load(); look(); const [k, a] = cur.split('/'), now = today() + JSON.stringify(S), same = now === seen; seen = now;
-  if(k === 'past'){ const t = $('#ans'), v = sheetOf(a).a; if(!t || sheetOf(a).f){ if(!same) draw(true); } else if(t.value !== v && (!document.hasFocus() || document.activeElement !== t)){ t.value = v; grow(t); } }
+  if(k === 'past'){ const l = $$('#ab textarea'), t = l[0], one = t && t.id === 'ans', v = sheetOf(a).a; if(!t || sheetOf(a).f){ if(!same) draw(true); } else if((one ? t.value : Ans.parts.join()) !== v && (!document.hasFocus() || !l.includes(document.activeElement))){ if(one) t.value = v; else Ans.parts.fill(v); l.forEach(grow); } }
   else if(!same && ['home', 'review', 'learn', 'solve', 'log', 'field', 'points', 'art', 'cards', 'quizzes', 'calcs', 'sets', 'years', 'year', 'set'].includes(k) && !incoming && !($('#paste') || {}).value && !(document.activeElement || {}).dataset?.own){ const m = $('#main'), y = m.scrollTop; draw(true); m.scrollTop = y; }
   faceT();
 }
