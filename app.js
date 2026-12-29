@@ -12,7 +12,8 @@ const ref = h => h.replace(REF, (_, law, body) => { const l = law === '国税通
   return body.replace(new RegExp(TOK, 'gu'), t => { const n = t.match(/\d+(?:の\d+(?![\dつ号人点回種項]))*/)[0].replace(/の/g, '_'), p = t.match(/[①-⑳]/), i = t.match(new RegExp(`[${KAN}]+`)), at = '#Mp-At_' + n + (p || i ? '-Pr_' + (p ? p[0].charCodeAt(0) - 0x245f : 1) : '') + (i ? '-It_' + kan(i[0]) : '');
     const a = `<a href="https://laws.e-gov.go.jp/law/${LAWS[l]}${at}" target="_blank" rel="noopener">${first}${t}</a>`; first = ''; return a; }); });
 const bold = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');   // 問題文など、リンクを付けない所
-const rich = s => ref(bold(s));
+const rf = h => Doc.link(ref(h), DATA.docs);   // 条文番号と、基本通達の番号（doc.js）をリンクにする
+const rich = s => rf(bold(s));
 const by = (a, id) => a.find(x => x.id === id);
 const today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 
@@ -331,7 +332,7 @@ points: f => two('points', '要点', f, { of: f => DATA.arts.filter(a => a.field
 art(id){
   const a = by(DATA.arts, id); if(!a) return null;
   const c = DATA.cards.filter(x => x.art === id), q = DATA.quiz.filter(x => x.art === id), p = DATA.past.filter(x => x.arts.includes(id)), k = DATA.calc.list.filter(x => x.art === id);
-  return ['要点', `<h2>${esc(a.name)}</h2><p><span class="tag">${ref(esc(a.no))}</span></p><p class="m" id="rkline">${rankLine(id)}</p><div class="card"><p>${rich(a.lead)}</p></div>${DATA.why[id] ? `<div class="card"><h3>趣旨</h3><p>${rich(DATA.why[id])}</p></div>` : ''}`
+  return ['要点', `<h2>${esc(a.name)}</h2><p><span class="tag">${rf(esc(a.no))}</span></p><p class="m" id="rkline">${rankLine(id)}</p><div class="card"><p>${rich(a.lead)}</p></div>${DATA.why[id] ? `<div class="card"><h3>趣旨</h3><p>${rich(DATA.why[id])}</p></div>` : ''}`
     + a.secs.map(([h, l]) => { const o = h === '要件' || h === '手続の流れ' ? 'ol' : 'ul'; return `<div class="card"><h3>${rich(h)}</h3>${l.length === 1 ? `<p>${rich(l[0])}</p>` : `<${o}>${l.map(x => `<li>${rich(x)}</li>`).join('')}</${o}>`}</div>`; }).join('')
     + (DATA.write[id] ? `<div class="card"><h3>答案に書く文</h3><p class="m">先に自分で書いてから、開いて見比べてください。太字の言葉が抜けていないかを確かめます。</p><details class="wr"><summary>開いて見比べる</summary>${DATA.write[id].map(x => `<p>${rich(x)}</p>`).join('')}</details></div>` : '')
     + `<p class="m">参考：<a href="${a.src}" target="_blank" rel="noopener">${/laws\.e-gov/.test(a.src) ? '国税通則法（e-Gov法令検索）' : /tsusoku/.test(a.src) ? '国税庁 国税通則法基本通達（徴収部関係）' : '国税庁 国税徴収法基本通達'}</a></p><h2>この条文を練習する</h2>`
@@ -355,7 +356,7 @@ run(kind, id){
   const x = by(all(), run.ids[run.i]), a = by(DATA.arts, x.art), t = tries(), head = `<p class="m">${esc(a.no)}　${esc(a.name)}　<span id="cnt" style="white-space:nowrap">${run.i + 1}／${run.ids.length}</span>　<span id="good">正解${run.good}</span>${t ? '　もう一度' : ''}</p>${run.i ? fixBtn() : ''}`;
   if(x.items){ const hole = (t, c) => `<button class="blank${c}" aria-label="空欄。押すと答えが見えます">${t}</button>`;
     return [run.title, `${seg('隠し方', [['full:', '空欄だけ隠す', !S.full], ['full:1', '全部隠す', S.full]])}` + head + `<div class="card"><h3>${esc(x.label)}</h3><p>${esc(x.lead)}</p><ol>${x.items.map(t => '<li>' + (S.full ? hole(esc(t.replace(/\{\{|\}\}/g, '')), ' full') : esc(t).replace(/\{\{(.+?)\}\}/g, (_, w) => hole(w, ''))) + '</li>').join('')}</ol><p class="m">${S.full ? `全部で${x.items.length}項目です。声に出すか、紙に書いてから、押して確かめてください。` : '空欄を押すと、答えが見えます。'}</p></div>
-    <div id="rate" hidden>${t ? '<p class="m">2回目からは、記録に入れません。</p>' : ''}<p class="m">条文：${ref(esc(a.no))}</p><p><a class="go" href="#/art/${a.id}">要点を読む</a></p></div>`, btn('open', 'すべての答えを見る')]; }
+    <div id="rate" hidden>${t ? '<p class="m">2回目からは、記録に入れません。</p>' : ''}<p class="m">条文：${rf(esc(a.no))}</p><p><a class="go" href="#/art/${a.id}">要点を読む</a></p></div>`, btn('open', 'すべての答えを見る')]; }
   if(run.pick == null) run.ord = x.opts.length > 2 ? shuffle(x.opts.map((_, i) => i)) : [0, 1];
   return [run.title, head + `<p class="q">${bold(x.q)}</p>${run.ord.map(i => `<button class="opt" data-act="ans:${i}">${esc(x.opts[i])}</button>`).join('')}<div id="ex" aria-live="polite"></div>`, '', 'ask'];
 },
@@ -364,7 +365,7 @@ calc(id){
   const c = by(DATA.calc.list, id); if(!c) return null;
   if(!K || K.id !== id || K.fin && !resume) { K = { id, q: c.make(Math.random), i: 0, miss: false, redo: redo1 }; redo1 = 0; const s = limit('calc', K.q); K.T = s ? { left: s * 1000, end: 0, over: false } : null; }
   const q = K.q, s = q.steps[K.i];
-  return ['計算', `<p><span class="tag">${ref(esc(c.law))}</span>${esc(c.name)}</p><div class="card"><p>${esc(q.intro)}</p>${q.facts.length ? `<table>${q.facts.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${esc(b)}</td></tr>`).join('')}</table>` : ''}${q.line ? `<ul class="tl">${q.line.map(([d, t, nm, k]) => `<li class="${k}"><span class="m">${esc(d)}${t ? '　' + esc(t) : ''}</span><br><b>${esc(nm)}</b></li>`).join('')}</ul>` : ''}</div>`, `<div class="row" id="cb">${btn('show', '答えを見る', 1)}${btn('check', '答え合わせ')}</div>`, '',
+  return ['計算', `<p><span class="tag">${rf(esc(c.law))}</span>${esc(c.name)}</p><div class="card"><p>${esc(q.intro)}</p>${q.facts.length ? `<table>${q.facts.map(([a, b]) => `<tr><td>${esc(a)}</td><td class="n">${esc(b)}</td></tr>`).join('')}</table>` : ''}${q.line ? `<ul class="tl">${q.line.map(([d, t, nm, k]) => `<li class="${k}"><span class="m">${esc(d)}${t ? '　' + esc(t) : ''}</span><br><b>${esc(nm)}</b></li>`).join('')}</ul>` : ''}</div>`, `<div class="row" id="cb">${btn('show', '答えを見る', 1)}${btn('check', '答え合わせ')}</div>`, '',
     { key: `${id}-${K.i}`, size: 'mid', t: `第${K.i + 1}段階（全${q.steps.length}段階）`, html: `<div id="step"><h3>${esc(s.t)}</h3><p>${esc(s.h)}</p>${s.f.map(([t, , u]) => `<label class="in"><span>${esc(t)}</span><input type="text" inputmode="none" autocomplete="off">${u || '万円'}</label>`).join('')}<div id="ex" aria-live="polite"></div></div>` }];
 },
 sets(f){   // 総合問題。このアプリが独自に作った長い問題。分野ごと
@@ -588,7 +589,7 @@ const A = {
   ans(i){
     const x = by(all(), run.ids[run.i]), ok = +i === x.a; stopT(); if(run.pick == null){ run.pick = +i; run.late = !!late(); result(!ok ? 0 : run.late ? .5 : 1); $('#cnt').textContent = `${run.i + 1}／${run.ids.length}`; keepRun(); $('#good').textContent = '正解' + run.good; }
     marks(x.a, +i);
-    V.className = ''; $('#ex').innerHTML = `<div class="card"><p class="res ${ok ? 'ok-t' : 'ng-t'}">${ok ? '正解です' : '不正解です'}</p>${ok && run.late ? '<p class="m">時間を過ぎたので、記録では正解に数えません。</p>' : ''}<p>${rich(x.ex)}</p><p><a class="go" href="#/art/${x.art}">要点を読む</a></p><p class="m">条文：${ref(esc(by(DATA.arts, x.art).no))}</p>${newly(run.last)}<p class="m" id="plan">${run.unsure ? '「あいまい」として記録しました。' : ''}${plan(S.items[x.id], x.id)}</p>${ok && !run.late && run.snap && run.snap.i === run.i ? `<p class="fix"><button class="tx" data-act="unsure" aria-pressed="${!!run.unsure}">${run.unsure ? '「迷った」を取り消す' : '迷った・勘で答えた'}</button></p>` : ''}</div>`; act(btn('qnext', run.i + 1 < run.ids.length ? '次へ' : '結果を見る')); bottom('#ex'); if(document.activeElement === document.body || (document.activeElement || {}).disabled) focusOn('#ex .res');
+    V.className = ''; $('#ex').innerHTML = `<div class="card"><p class="res ${ok ? 'ok-t' : 'ng-t'}">${ok ? '正解です' : '不正解です'}</p>${ok && run.late ? '<p class="m">時間を過ぎたので、記録では正解に数えません。</p>' : ''}<p>${rich(x.ex)}</p><p><a class="go" href="#/art/${x.art}">要点を読む</a></p><p class="m">条文：${rf(esc(by(DATA.arts, x.art).no))}</p>${newly(run.last)}<p class="m" id="plan">${run.unsure ? '「あいまい」として記録しました。' : ''}${plan(S.items[x.id], x.id)}</p>${ok && !run.late && run.snap && run.snap.i === run.i ? `<p class="fix"><button class="tx" data-act="unsure" aria-pressed="${!!run.unsure}">${run.unsure ? '「迷った」を取り消す' : '迷った・勘で答えた'}</button></p>` : ''}</div>`; act(btn('qnext', run.i + 1 < run.ids.length ? '次へ' : '結果を見る')); bottom('#ex'); if(document.activeElement === document.body || (document.activeElement || {}).disabled) focusOn('#ex .res');
   },
   fix(){ if(!canFix()) return; const over = run.snap.over; unmark(); if(over){ const x = by(all(), run.ids[run.i]), s = limit('cards', x); if(s){ run.tk = run.i + x.id + s; run.T = { left: 0, end: 0, over: true }; } } run.open = true; run.bl = []; draw(true); },
   unsure(){ const z = run.snap; if(!z || z.i !== run.i || run.pick == null) return; const g = run.unsure ? 1 : .5; unmark(); run.unsure = g < 1; result(g); draw(true); $('[data-act=unsure]').focus({ preventScroll: true }); },
