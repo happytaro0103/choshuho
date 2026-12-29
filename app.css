@@ -112,3 +112,4 @@ main:has(.sw){overflow-x:hidden;touch-action:pan-y pinch-zoom}
 .kh{margin:18px 0 8px;font-size:1rem;font-weight:700}
 /* 要点の問題 */
 .qh{display:flex;flex-wrap:wrap;gap:0 14px}.pn i{flex:0 1 18px}.pn .c{flex:0 1 40px}
+.go1 .btn{margin-top:4px;padding:8px 1px;text-wrap:balance}.go1~.way{margin:14px 0 0}.go1~.tip{margin:10px 0 0}
