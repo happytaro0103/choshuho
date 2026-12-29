@@ -236,9 +236,9 @@ function result(g){
 }
 function unmark(){ const z = run.snap, d = S.days[z.dk]; z.o ? S.items[z.id] = z.o : delete S.items[z.id]; if(d){ d.c--; if(z.g === 1) d.k--; d.m -= z.m; tally(d, z.o, z.g, z.dk, -1); if(d.c < 1 && !d.p) delete S.days[z.dk]; } run.i = z.i; run.good = z.good; run.ng = z.ng; run.up = z.up; run.ids = z.ids; run.snap = run.last = null; save(); }
 const canFix = () => run.snap && run.snap.i === run.i - 1 && by(DATA.cards, run.snap.id) && run.pick == null, fixBtn = () => canFix() ? '<p class="fix"><button class="tx" data-act="fix">前の評価を直す</button></p>' : '';
-// もう一度解く時期の過去問。書けた項目が6割未満なら5日後・それ以外は45日後
+// もう一度解く時期の過去問。書けた項目が6割未満なら5日後・それ以外は45日後。試験の60日前からは、45日では次の回が来ないので14日後
 const short = p => Math.min(10, Math.max(3, Math.round(p.mins / 5))), pMins = p => isB(p.id) ? short(p) : p.mins;   // 構成だけの練習の時間は、目安の5分の1（3〜10分）
-const gap = (p, o) => o.s < p.points.length * .6 ? 5 : 45;
+const gap = (p, o) => o.s < p.points.length * .6 ? 5 : left() > 60 || left() <= 0 ? 45 : 14;
 /* 書けなかった項目。理由が「覚えていなかった」のものに、覚え直すカードを1枚ずつ出す。どの項目にどのカードかは、data/pick.js に決めてある（「-」はカードなし） */
 const WHY = { a: '覚えていなかった', b: '気付かなかった', c: '時間不足' };
 const cardFor = (p, i) => by(DATA.cards, DATA.pick[p.id].split(' ')[i]);
@@ -384,8 +384,8 @@ year(id){
     return near && l.every(p => S.past[p.id] && S.past[p.id].f) ? Math.round(gs.reduce((a, [g, pt]) => { const m = l.filter(p => p.title.startsWith(y.name + ' ' + g)), t = m.reduce((s, p) => s + p.mins, 0); return a + pt * m.reduce((s, p) => s + p.mins / t * S.past[p.id].s / p.points.length, 0); }, 0)) : null; });
   return ['過去問', `<h2>${esc(yName(y))}</h2><h3 class="kh">1問ずつ解く</h3>${list(y.list.map(p => pastRow(p, p.title.replace(y.name + ' ', ''), by(DATA.fields, p.field).name + '　')))}<h3 class="kh">1回分を通して解く</h3>`
     + (S.clk && S.clk.id === 'y' + id ? (Clk.waits('y' + id) ? `<p>${btn('back:1', `続きから始める<small>残り${Clk.text(Clk.left())}</small>`)}</p>` : '') + `<p>${btn('timer0', '時計を消して、初めからにする', 1)}</p>` : `<p>${btn('begin:1', '時間を計って始める<small>120分</small>')}</p>`)
-    + '<div class="card"><p>本番は2時間です。始めると、最初の問が出ます。時計は、画面の上でいつでも止められます。直前の時期は、紙に手で書き、このアプリでは採点だけをするのがおすすめです。</p></div>'
-    + `<div class="card"><h3>得点の目安</h3>${sum.map((v, i) => `<p>第${'一二'[i]}問　${v == null ? near || got.length < y.list.length ? '採点していない問があります' : '採点した日が離れています' : v + `／${full[i]}点`}</p>`).join('')}${sum.every(v => v != null) ? `<p class="res">合計　${sum[0] + sum[1]}点</p>` : ''}<p class="m">書けた項目の割合を、点に直したものです。${PTS[y.id] ? '問ごとの配点は公表されたもので、小問の中は' : '問ごとの配点が公表されていないので、'}目安の時間で分けています。実際の採点とは違います。すべての問を3日以内に採点したときに出します。</p></div>`];
+    + '<div class="card"><p>本番は2時間です。始めると、最初の問が出ます。先に全部の問題に目を通し、解けるものから始めます。目安の時間を過ぎたら、残して次の問題へ進みます。時計は、画面の上でいつでも止められます。直前の時期は、紙に手で書き、このアプリでは採点だけをするのがおすすめです。</p></div>'
+    + `<div class="card"><h3>得点の目安</h3>${sum.map((v, i) => `<p>第${'一二'[i]}問　${v == null ? near || got.length < y.list.length ? '採点していない問があります' : '採点した日が離れています' : v + `／${full[i]}点`}</p>`).join('')}${sum.every(v => v != null) ? `<p class="res">合計　${sum[0] + sum[1]}点</p>` : ''}<p class="m">書けた項目の割合を、点に直したものです。${PTS[y.id] ? '問ごとの配点は公表されたもので、小問の中は' : '問ごとの配点が公表されていないので、'}目安の時間で分けています。実際の採点とは違います。すべての問を3日以内に採点したときに出します。合格の基準は、どの科目も満点の60％です（<a href="https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/gaiyo/gaiyou.htm" target="_blank" rel="noopener">国税庁 税理士試験の概要</a>）。</p></div>`];
 },
 past(id){
   const p = by(DATA.past, id); if(!p) return null; const all = S.past[id] || {}, y = yearOf(id), o = sheetOf(id), b = isB(id);
