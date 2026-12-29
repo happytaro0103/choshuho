@@ -110,3 +110,5 @@ details{margin-top:12px}summary{color:var(--main);min-height:44px;line-height:44
 main:has(.sw){overflow-x:hidden;touch-action:pan-y pinch-zoom}
 .au span{display:block}.au b{color:var(--text)}
 .kh{margin:18px 0 8px;font-size:1rem;font-weight:700}
+/* 要点の問題 */
+.qh{display:flex;flex-wrap:wrap;gap:0 14px}.pn i{flex:0 1 18px}.pn .c{flex:0 1 40px}
