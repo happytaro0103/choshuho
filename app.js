@@ -394,12 +394,13 @@ past(id){
   const nm = kindOf(p), head = `<h2>${esc(p.title)}</h2>
     ${y ? `<p class="m"><a href="#/year/${y.id}">${esc(yName(y))}</a>を通して解いています。</p>` : seg('練習のしかた', [['mode:', '答案を書く', !b], ['mode:1', '構成だけ', b]])}`, only = onlyOf(p) ? `<p class="only">この画面で答えるのは、${onlyOf(p)}だけです。</p>` : '';
   const wait = scored !== id && Clk.waits(y ? S.clk.id : id), old = p.old ? `<p class="m">${esc(p.old)}</p>` : ''; if(!begun(id) || wait) return [nm, head + old + (wait ? Clk.again() : Clk.card(pMins(p))) + only + (!wait && o.s != null ? `<p class="m">${b ? '構成だけの練習は、前回' : '前回は'}${o.s}／${p.points.length}項目でした（${onDay(o.d)}）。</p>` : '')];
+  const ql = y ? y.list.filter(x => x.id === id || !(S.past[x.id] || {}).f) : [], qi = ql.findIndex(x => x.id === id), mv = ql.length > 1 ? [ql[qi - 1], ql[qi + 1]].map(x => x && ['past/' + x.id, x.title.replace(y.name + ' ', '')]) : null;
   return [nm, `${head}${o.f || y ? '' : Clk.redo(id)}${old}${only}<div class="card">${doc(p.text)}${p.src ? `<p class="m" style="margin-top:12px">出典：国税庁ホームページ（<a href="${p.src}" target="_blank" rel="noopener">税理士試験 試験問題</a>）を加工して作成</p>` : ''}</div>
     ${o.s != null ? `<div class="card"><p>${b ? '構成だけの練習は、前回' : '前回は'}${o.s}／${p.points.length}項目でした（${onDay(o.d)}）。</p>${o.f ? btn('retry', 'もう一度解く') : ''}</div>` : ''}
     ${o.f ? (o.a ? `<h2>前回の答案</h2><div class="card pre">${esc(o.a)}</div>` : '') + btn('score', '前回の採点を見る', 1) : `${btn('score', '骨子を見て採点する')}`}
     <div id="sc" hidden><h2>答案の骨子</h2><div class="card"><ul>${p.outline.map(x => `<li>${rich(x)}</li>`).join('')}</ul></div><h2>関係する要点</h2>${list(p.arts.map(a => { const x = by(DATA.arts, a); return link('art/' + a, x.name, x.no, null, a); }))}${p.note ? `<div class="card"><h3>注意</h3><p>${rich(p.note)}</p></div>` : ''}
     <h2>採点</h2><div class="card"><div id="grs">${marksBox(p)}</div><p id="pt" class="res" style="margin-top:12px" aria-live="polite"></p>${o.f ? '' : `<p class="m">「一部」は、0.5項目として数えます。${b ? '文になっていなくても、条文と結論が合っていれば「書けた」です。' : '言葉や数字が抜けていたら「一部」です。'}選んでいない項目は「書けなかった」になります。</p>`}</div>
-    <p class="m">骨子と採点項目は、このアプリが独自に作ったものです。公式の解答ではありません。${p.point ? `<a href="${p.point}" target="_blank" rel="noopener">国税庁「出題のポイント」</a>` : ''}</p>${o.f ? recBox(p) : btn('done', 'この採点を記録する')}</div>`, '', '', o.f ? null : { key: id, size: 'min', t: b ? '構成' : '答案', open: b ? '構成を書く' : '答案を書く', act: btn('score', '採点する'), html: headsOf(p).length ? Ans.parts.html(headsOf(p), o.a, b ? '構成' : '答え') : `<label class="m" for="ans">${b ? '使う条文・結論・金額だけを、問ごとに書き出します（紙でも、頭の中でもかまいません）' : '答案（書かずに、頭の中で組み立ててもかまいません）'}</label><textarea id="ans" maxlength="20000"></textarea>` }];
+    <p class="m">骨子と採点項目は、このアプリが独自に作ったものです。公式の解答ではありません。${p.point ? `<a href="${p.point}" target="_blank" rel="noopener">国税庁「出題のポイント」</a>` : ''}</p>${o.f ? recBox(p) : btn('done', 'この採点を記録する')}</div>`, '', '', o.f ? null : { key: id, size: 'min', t: b ? '構成' : '答案', open: b ? '構成を書く' : '答案を書く', mv, act: btn('score', '採点する'), html: headsOf(p).length ? Ans.parts.html(headsOf(p), o.a, b ? '構成' : '答え') : `<label class="m" for="ans">${b ? '使う条文・結論・金額だけを、問ごとに書き出します（紙でも、頭の中でもかまいません）' : '答案（書かずに、頭の中で組み立ててもかまいません）'}</label><textarea id="ans" maxlength="20000"></textarea>` }];
 },
 log(){
   const sum = a => { const l = a.map(rec).filter(Boolean); return [l.reduce((t, o) => t + o.c, 0), rate(l)]; }, days = dayList();
@@ -663,6 +664,7 @@ const A = {
     save(); draw(true); A.score(); const m = $('#main'), e = $('#rec'); if(e){ m.scrollTop += e.getBoundingClientRect().top - m.getBoundingClientRect().top - 24; e.focus({ preventScroll: true }); } },
   regrade(){ const o = past(); fixing = o; delete o.f; save(); draw(true); A.score(); },   // 同じ日のうちの付け直し。解いた数は増やさない
   retry(){ const o = past(); if(o.a && !confirm('前回の答案を消して、もう一度解きます。前回の点は残ります。')) return; scored = ''; wipe(o); delete S.go[goKey(pid())]; if(S.clk && S.clk.id === cid()) S.clk = null; save(); draw(true); },
+  amv(h){ Ans.hold(); trail.pop(); go(h); },   // 1回分を通すときの ‹ ›。「戻る」で回の画面へ戻れるように、通った順には残さない
   up(h){ if(trail.at(-2) === h) $('#back').click(); else go(h); },
   full(v){ run.open = false; run.bl = []; S.full = !!v; save(); draw(true); },
   export(){ download(JSON.stringify({ ...S, exportedAt: new Date().toISOString() }), 'progress'); put(KEY + 'Meta', JSON.stringify({ at: Date.now(), since: 0, sig: sig(S) })); $('#exs').innerHTML = expStatus(); },
