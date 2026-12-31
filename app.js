@@ -31,7 +31,7 @@ const num = (x, lo, hi) => typeof x === 'number' && isFinite(x) ? Math.min(hi, M
    「構成だけ」の練習は、同じ形で z に入れる（答案を書いた記録と混ざらないように）。b は「構成だけ」を選んでいる印 */
 const newSheet = () => ({ a: '', m: [], h: [], n: [], w: {} });
 function sheet(x){
-  const y = newSheet(), it = n => Number.isInteger(n) && n >= 0 && n < 50; if(typeof x.a === 'string') y.a = x.a.slice(0, 20000);
+  const y = newSheet(), it = n => Number.isInteger(n) && n >= 0 && n < 50; if(typeof x.a === 'string') y.a = x.a.slice(0, 20000); if(typeof x.memo === 'string' && x.memo) y.memo = x.memo.slice(0, 5000);
   for(const g of 'mhn') if(Array.isArray(x[g])) y[g] = x[g].filter(it);
   Object.entries(x.w && typeof x.w === 'object' ? x.w : {}).forEach(([i, v]) => { if(it(+i) && ['a', 'b', 'c'].includes(v)) y.w[i] = v; });
   if(typeof x.s === 'number'){ y.s = num(x.s, 0, 50); y.d = num(x.d, 0, 1e6); if(x.f === true) y.f = true; } return y;
@@ -274,7 +274,7 @@ const dayName = d => d === today() ? '今日' : new Date(d * 864e5).toLocaleDate
 const weakAll = () => DATA.arts.map(a => { const l = all().filter(x => x.art === a.id && S.items[x.id]), w = l.filter(x => !S.items[x.id].l); return { a, l: l.length, w: w.length }; }).filter(x => x.w).sort((x, y) => y.w - x.w), weakRow = x => link('art/' + x.a.id, x.a.name, `${x.a.no}　${x.l}問中${x.w}問が不正解`);
 const dayTable = l => `<table class="days"><tr><th>日</th>${['解いた', '正解', '定着'].map(t => `<th class="n">${t}</th>`).join('')}</tr>${l.map(d => { const x = S.days[d]; return `<tr><td>${dayName(d)}${x.p ? `<br><span class="m">うち総合問題・過去問 ${x.p}問</span>` : ''}</td><td class="n">${x.c + x.p}</td><td class="n">${x.k}</td><td class="n">${plus(x.m)}</td></tr>`; }).join('')}</table>`;
 const dayBox = l => '<div class="card">' + (l.length ? dayTable(l) + '<p class="m" style="margin-top:8px">「定着」は、その日に新しく定着した数です。総合問題・過去問は、「解いた」にだけ入れます。</p>' : '<p class="m">問題を解くと、その日の数をここに残します。</p>') + '</div>';
-const PDF = u => `<p class="m">紙や大きな画面でも解けます：<a href="${u}" target="_blank" rel="noopener">国税庁の問題（PDF）</a>。答えは、このアプリに入れると採点できます。</p>`;
+const PDF = u => `<p class="m">元の問題は、<a href="${u}" target="_blank" rel="noopener">国税庁のPDF</a>でも見られます。</p>`;
 const P = {
 review(){
   const n = due().length, m = missed().length, w = waiting(), kt = calcs(true), kw = calcs(false), dues = [...w.map(x => seenT(x).due), ...kw.map(c => S.calc[c.id].due)], d = Math.min(...dues);
@@ -349,7 +349,7 @@ run(kind, id){
   }
   const x = by(all(), run.ids[run.i]), a = by(DATA.arts, x.art), t = tries(), head = `<p class="m">${esc(a.no)}　${esc(a.name)}　<span id="cnt" style="white-space:nowrap">残り${SRS.rest(run, getI)}問</span>　<span id="good" style="white-space:nowrap">正解${run.good}</span>${t ? '　もう一度' : ''}</p>${run.i ? fixBtn() : ''}`;
   if(x.items){ const hole = (t, c) => `<button class="blank${c}" aria-label="空欄。押すと答えが見えます">${t}</button>`;
-    return [run.title, `${seg('隠し方', [['full:', '空欄だけ隠す', !S.full], ['full:1', '全部隠す', S.full]])}` + head + `<div class="card"><h3>${esc(x.label)}</h3><p>${esc(x.lead)}</p><ol>${x.items.map(t => '<li>' + (S.full ? hole(esc(t.replace(/\{\{|\}\}/g, '')), ' full') : esc(t).replace(/\{\{(.+?)\}\}/g, (_, w) => hole(w, ''))) + '</li>').join('')}</ol><p class="m">${S.full ? `全部で${x.items.length}項目です。声に出すか、紙に書いてから、押して確かめてください。` : '空欄を押すと、答えが見えます。'}</p></div>
+    return [run.title, `${seg('隠し方', [['full:', '空欄だけ隠す', !S.full], ['full:1', '全部隠す', S.full]])}` + head + `<div class="card"><h3>${esc(x.label)}</h3><p>${esc(x.lead)}</p><ol>${x.items.map(t => '<li>' + (S.full ? hole(esc(t.replace(/\{\{|\}\}/g, '')), ' full') : esc(t).replace(/\{\{(.+?)\}\}/g, (_, w) => hole(w, ''))) + '</li>').join('')}</ol><p class="m">${S.full ? `全部で${x.items.length}項目です。声に出すか、頭の中で言ってから、押して確かめてください。` : '空欄を押すと、答えが見えます。'}</p></div>
     <div id="rate" hidden><p class="m">条文：${rf(esc(a.no))}</p><p><a class="go" href="#/art/${a.id}">要点を読む</a></p></div>`, btn('open', 'すべての答えを見る')]; }
   if(run.pick == null) run.ord = x.opts.length > 2 ? shuffle(x.opts.map((_, i) => i)) : [0, 1];
   return [run.title, head + `<p class="q">${bold(x.q)}</p>${run.ord.map(i => `<button class="opt" data-act="ans:${i}">${esc(x.opts[i])}</button>`).join('')}<div id="ex" aria-live="polite"></div>`, '', 'ask'];
@@ -374,7 +374,7 @@ year(id){
     return near && l.every(p => S.past[p.id] && S.past[p.id].f) ? Math.round(gs.reduce((a, [g, pt]) => { const m = l.filter(p => p.title.startsWith(y.name + ' ' + g)), t = m.reduce((s, p) => s + p.mins, 0); return a + pt * m.reduce((s, p) => s + p.mins / t * S.past[p.id].s / p.points.length, 0); }, 0)) : null; });
   return ['過去問', `<h2>${esc(yName(y))}</h2><h3 class="kh">1問ずつ解く</h3>${list(y.list.map(p => pastRow(p, p.title.replace(y.name + ' ', ''), by(DATA.fields, p.field).name + '　')))}<h3 class="kh">1回分を通して解く</h3>`
     + (S.clk && S.clk.id === 'y' + id ? grading() ? `<p>${btn('gnext', `採点の続きへ<small>あと${y.list.filter(p => !(S.past[p.id] || {}).f).length}問</small>`)}</p><p>${btn('timer0', '採点をやめる', 1)}</p>` : (Clk.waits('y' + id) ? `<p>${btn('back:1', `続きから始める<small>残り${Clk.text(Clk.left())}</small>`)}</p>` : '') + `<p>${btn('timer0', '時計を消して、初めからにする', 1)}</p>` : `<p>${btn('begin:1', '時間を計って始める<small>120分</small>')}</p>`) + PDF(y.list[0].src)
-    + '<div class="card"><p>本番は2時間です。始めると、最初の問が出ます。先に全部の問題に目を通し、解けるものから始めます。目安の時間を過ぎたら、残して次の問題へ進みます。最後の問題から採点へ進むと、1問目から順に採点できます。時計は、画面の上でいつでも止められます。直前の時期は、紙に手で書き、このアプリでは採点だけをするのがおすすめです。</p></div>'
+    + '<div class="card"><p>本番は2時間です。始めると、最初の問が出ます。先に全部の問題に目を通し、解けるものから始めます。目安の時間を過ぎたら、残して次の問題へ進みます。最後の問題から採点へ進むと、1問目から順に採点できます。時計は、画面の上でいつでも止められます。本番は、答案を手で書きます。直前の時期は、書く速さにも慣れておくと安心です。</p></div>'
     + `<div class="card"><h3>得点の目安</h3>${sum.map((v, i) => `<p>第${'一二'[i]}問　${v == null ? near || got.length < y.list.length ? '採点していない問があります' : '採点した日が離れています' : v + `／${full[i]}点`}</p>`).join('')}${sum.every(v => v != null) ? `<p class="res">合計　${sum[0] + sum[1]}点</p>` : ''}<p class="m">書けた項目の割合を、点に直したものです。${PTS[y.id] ? '問ごとの配点は公表されたもので、小問の中は' : '問ごとの配点が公表されていないので、'}目安の時間で分けています。実際の採点とは違います。すべての問を3日以内に採点したときに出します。合格の基準は、どの科目も満点の60％です（<a href="https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/gaiyo/gaiyou.htm" target="_blank" rel="noopener">国税庁 税理士試験の概要</a>）。</p></div>`];
 },
 past(id){
@@ -387,7 +387,7 @@ past(id){
     ${o.f ? (o.a ? `<h2>前回の答案</h2><div class="card pre">${esc(o.a)}</div>` : '') + btn('score', '前回の採点を見る', 1) : ''}
     <div id="sc" hidden><div id="my"></div><h2>答案の骨子</h2><div class="card"><ul>${p.outline.map(x => `<li>${rich(x)}</li>`).join('')}</ul></div><h2>関係する要点</h2>${list(p.arts.map(a => { const x = by(DATA.arts, a); return link('art/' + a, x.name, x.no, null, a); }))}${p.note ? `<div class="card"><h3>注意</h3><p>${rich(p.note)}</p></div>` : ''}
     <h2>採点</h2><div class="card"><div id="grs">${marksBox(p)}</div><p id="pt" class="res" style="margin-top:12px" aria-live="polite"></p>${o.f ? '' : `<p class="m">「一部」は、0.5項目として数えます。${b ? '文になっていなくても、条文と結論が合っていれば「書けた」です。' : '言葉や数字が抜けていたら「一部」です。'}選んでいない項目は「書けなかった」になります。</p>`}</div>
-    <p class="m">骨子と採点項目は、このアプリが独自に作ったものです。公式の解答ではありません。${p.point ? `<a href="${p.point}" target="_blank" rel="noopener">国税庁「出題のポイント」</a>` : ''}</p>${o.f ? recBox(p) : btn('done', 'この採点を記録する')}</div>`, !o.f ? barOf(id) : y && grading() ? btn('gnext', `次の採点へ<small>${esc(nameIn(y, toGrade(y)))}</small>`) : '', '', o.f ? null : { key: id, size: 'min', t: b ? '構成' : '答案', html: headsOf(p).length ? Ans.parts.html(headsOf(p), o.a, b ? '構成' : '答え') : `<label class="m" for="ans">${b ? '使う条文・結論・金額だけを、問ごとに書き出します（紙でも、頭の中でもかまいません）' : '答案（書かずに、頭の中で組み立ててもかまいません）'}</label><textarea id="ans" maxlength="20000"></textarea>` }];
+    <p class="m">骨子と採点項目は、このアプリが独自に作ったものです。公式の解答ではありません。${p.point ? `<a href="${p.point}" target="_blank" rel="noopener">国税庁「出題のポイント」</a>` : ''}</p>${o.f ? recBox(p) : btn('done', 'この採点を記録する')}</div>`, !o.f ? barOf(id) : y && grading() ? btn('gnext', `次の採点へ<small>${esc(nameIn(y, toGrade(y)))}</small>`) : '', '', o.f ? null : { key: id, size: 'min', t: b ? '構成' : '答案', memo: o.memo || '', html: headsOf(p).length ? Ans.parts.html(headsOf(p), o.a, b ? '構成' : '答え') : `<label class="m" for="ans">${b ? '使う条文・結論・金額だけを、問ごとに書き出します（書かずに、頭の中でもかまいません）' : '答案（書かずに、頭の中で組み立ててもかまいません）'}</label><textarea id="ans" maxlength="20000"></textarea>` }];
 },
 log(){
   const sum = a => { const l = a.map(rec).filter(Boolean); return [l.reduce((t, o) => t + o.c, 0), rate(l)]; }, days = dayList();
@@ -412,7 +412,7 @@ set: () => ['設定', `<h2 class="sec">表示</h2><div class="card">${item('外�
   <details><summary>ファイルを使わずに、文字で移す</summary><div class="acts">${btn('copy', '記録をコピー', 1)}</div><textarea id="paste" aria-label="コピーした記録" placeholder="コピーした記録を、ここに貼り付けます"></textarea><div class="acts">${btn('import', '貼り付けた記録をインポート', 1)}</div></details><div id="im" aria-live="polite"></div></div>
   <div class="it"><h3>学習記録を削除</h3><p class="m">回数、復習の予定、答案、採点をすべて消します。直前の記録は1つだけ残り、「前に戻す」で戻せます。設定は残ります。</p><div class="acts">${(u => u && clean(u.state) ? btn('undo', `${u.kind === '削除' ? '削除' : 'インポート'}の前に戻す<small>${esc(stamp(num(u.at, 0, 1e14)))}</small>`, 1) : '')(parse(get(KEY + 'Undo')))}<button class="btn sub red" data-act="del">削除する</button></div></div></div>
   ${list([link('howto', '使い方'), link('about', 'このアプリについて')])}`],
-howto: () => ['使い方', `<div class="card"><ul><li><b>進め方</b>：1つの分野を、要点 → 暗記カード → 一問一答 → 計算 → 過去問（ない分野などでは総合問題）の順に進めます。ホームの「今の分野」のボタンを押していけば、この順に出ます。</li><li><b>要点の問題</b>：要点は、1項目読むたびに、やさしい問題で理解を確かめます。間違えた問題は、最後にもう一度出ます。途中で閉じても、続きから始まります。復習と定着の回数には入りません。</li>${PACE.how('選んでいる重要度の、暗記カード・一問一答・計算', '過去問')}<li><b>重要度</b>：Aは、公表された過去${TERMS}回の試験（第69〜76回と、第76回の再試験）で2回以上出た条文などです。Bは、1回出た条文と、ほかの条文を理解するために先に知っておきたい基本の条文などです。Cは、それ以外です。それまで出ていない条文が出ることも多いので、Cは「出ない」ではなく「後回し」の目安です。時間が足りないときは、Cを後にします。要点のいちばん下で、自分で変えられます。</li><li><b>重要度で絞り込む</b>：一覧の上のA・B・Cは、押すたびに付いたり外れたりします。一覧、まとめて解く問題、今日の復習が、選んだ重要度だけになります。</li>${SRS.how(true, '時間制限を過ぎて正解したもの')}<li><b>今日の計算</b>：計算の復習は、時間がかかるので、暗記・一問一答と分けて出します。</li><li><b>暗記カード</b>：空欄が言えるようになったら、「全部隠す」に切り替えます。項目を全部言えるまで続けると、答案に書ける力が付きます。評価を押し間違えたときは、次の問題の上にある「前の評価を直す」で直せます。</li><li><b>答案に書く文</b>：重要度Aの条文と、文で問われやすい重要度Bの条文の要点にあります。条文の言葉をもとに独自にまとめたもので、模範解答ではありません。紙に書いてから、見比べてください。</li><li><b>答えの欄</b>：計算・総合問題・過去問では、画面の下にあります。上のつまみを指で動かすと、大きさが変わり、問題を見ながら答えを入れられます。計算の欄を押すと、その欄と電卓だけになります。採点を始めた後に開くと、骨子と自分の答案を見比べられます。スマホを横にすると、左に問題、右に答えの欄が並びます。</li><li><b>時計</b>：総合問題・過去問を開くと、先に「時間を計って始める」が出ます。残り時間は画面の上に出て、押すと止まり、もう一度押すと動きます。ほかの画面へ移ると自動で止まり、戻ると続きから始められます。</li><li><b>目次</b>：長い問題では、画面の上に、今見ている所が出ます。押すと目次が開き、ほかの所へ移れます。移った後にもう一度開くと、いちばん上の行で、元の場所に戻れます。</li><li><b>総合問題・過去問</b>：総合問題は、このアプリが独自に作った問題で、分野ごとに並んでいます。過去問は、本試験の問題で、回ごとに並んでいます。根拠の条文、要件、設例への当てはめ、結論の順に書けたかを確かめます。言葉は合っていても要件が足りないときは、「一部」にします。合格の基準は60点ですが、自己採点は甘くなりやすいので、1回分を通して75点以上を続けて2回とることを目標にしてください。</li><li><b>答案の採点</b>：答案を入力すると、項目ごとに、必要な言葉・条文・金額があるかを調べて、「書けた」「一部」「書けなかった」を仮に選びます。文の意味は読めません。別の言い方で正しく書いたものを見落とすことも、結論が逆のものを「書けた」にすることもあるので、骨子と比べて、違うものは選び直してください。紙に書いたときは、自分で選びます。答案は端末の中だけで調べ、外部には送りません。</li><li><b>開くブラウザ</b>：いつも同じ端末の Safari か Chrome で開いてください。LINE などのアプリの中で開くと、記録が別になります。</li><li><b>記録の控え</b>：ブラウザによっては、1週間ほど開かないと、記録が自動で消えることがあります。しばらく使わないときは、先に設定の「学習記録」でエクスポートしてください。</li></ul></div>`],
+howto: () => ['使い方', `<div class="card"><ul><li><b>進め方</b>：1つの分野を、要点 → 暗記カード → 一問一答 → 計算 → 過去問（ない分野などでは総合問題）の順に進めます。ホームの「今の分野」のボタンを押していけば、この順に出ます。</li><li><b>要点の問題</b>：要点は、1項目読むたびに、やさしい問題で理解を確かめます。間違えた問題は、最後にもう一度出ます。途中で閉じても、続きから始まります。復習と定着の回数には入りません。</li>${PACE.how('選んでいる重要度の、暗記カード・一問一答・計算', '過去問')}<li><b>重要度</b>：Aは、公表された過去${TERMS}回の試験（第69〜76回と、第76回の再試験）で2回以上出た条文などです。Bは、1回出た条文と、ほかの条文を理解するために先に知っておきたい基本の条文などです。Cは、それ以外です。それまで出ていない条文が出ることも多いので、Cは「出ない」ではなく「後回し」の目安です。時間が足りないときは、Cを後にします。要点のいちばん下で、自分で変えられます。</li><li><b>重要度で絞り込む</b>：一覧の上のA・B・Cは、押すたびに付いたり外れたりします。一覧、まとめて解く問題、今日の復習が、選んだ重要度だけになります。</li>${SRS.how(true, '時間制限を過ぎて正解したもの')}<li><b>今日の計算</b>：計算の復習は、時間がかかるので、暗記・一問一答と分けて出します。</li><li><b>暗記カード</b>：空欄が言えるようになったら、「全部隠す」に切り替えます。項目を全部言えるまで続けると、答案に書ける力が付きます。評価を押し間違えたときは、次の問題の上にある「前の評価を直す」で直せます。</li><li><b>答案に書く文</b>：重要度Aの条文と、文で問われやすい重要度Bの条文の要点にあります。条文の言葉をもとに独自にまとめたもので、模範解答ではありません。覚えたら、見ないで言えるかを確かめてください。</li><li><b>答えの欄</b>：計算・総合問題・過去問では、画面の下にあります。上のつまみを指で動かすと、大きさが変わり、問題を見ながら答えを入れられます。計算の欄を押すと、その欄と電卓だけになります。採点を始めた後に開くと、骨子と自分の答案を見比べられます。スマホを横にすると、左に問題、右に答えの欄が並びます。</li><li><b>メモ</b>：総合問題・過去問では、答えの欄を引き上げると、右上に「メモ」が出ます。日付の整理や、後で戻る所を、問題ごとに書いておけます。</li><li><b>時計</b>：総合問題・過去問を開くと、先に「時間を計って始める」が出ます。残り時間は画面の上に出て、押すと止まり、もう一度押すと動きます。ほかの画面へ移ると自動で止まり、戻ると続きから始められます。問題を開いたままアプリを閉じている間は、時計が進みます。</li><li><b>目次</b>：長い問題では、画面の上に、今見ている所が出ます。押すと目次が開き、ほかの所へ移れます。移った後にもう一度開くと、いちばん上の行で、元の場所に戻れます。</li><li><b>総合問題・過去問</b>：総合問題は、このアプリが独自に作った問題で、分野ごとに並んでいます。過去問は、本試験の問題で、回ごとに並んでいます。根拠の条文、要件、設例への当てはめ、結論の順に書けたかを確かめます。言葉は合っていても要件が足りないときは、「一部」にします。合格の基準は60点ですが、自己採点は甘くなりやすいので、1回分を通して75点以上を続けて2回とることを目標にしてください。</li><li><b>答案の採点</b>：答案を入力すると、項目ごとに、必要な言葉・条文・金額があるかを調べて、「書けた」「一部」「書けなかった」を仮に選びます。文の意味は読めません。別の言い方で正しく書いたものを見落とすことも、結論が逆のものを「書けた」にすることもあるので、骨子と比べて、違うものは選び直してください。書かずに、自分で選ぶこともできます。答案は端末の中だけで調べ、外部には送りません。</li><li><b>開くブラウザ</b>：いつも同じ端末の Safari か Chrome で開いてください。LINE などのアプリの中で開くと、記録が別になります。</li><li><b>記録の控え</b>：ブラウザによっては、1週間ほど開かないと、記録が自動で消えることがあります。しばらく使わないときは、先に設定の「学習記録」でエクスポートしてください。</li></ul></div>`],
 about: () => ['このアプリについて', `<div class="card"><ul><li>税理士試験「国税徴収法」の学習用です。国税庁や試験の実施機関とは関係ありません。</li><li>国税徴収法は、次の試験のときに施行されている見込みの条文に合わせています。試験で使う法令の基準日は、公告で必ず確かめてください。</li><li>解説、問題、答案の骨子は、条文と国税庁の基本通達をもとに独自に作りました。誤りがある場合があります。</li><li>過去問の問題文は、国税庁ホームページの公表資料を加工して作成しました。</li><li>学習記録や答案を、外部に送ることはありません。</li><li>一度開いておけば、電波がない所でも使えます。e-Govの条文や、国税庁のページへのリンクは開けません。</li></ul></div><p class="m">参考：<a href="https://laws.e-gov.go.jp/law/334AC0000000147" target="_blank" rel="noopener">e-Gov法令検索 国税徴収法</a>、<a href="https://www.nta.go.jp/taxes/zeirishi/zeirishishiken/zeirishi.htm" target="_blank" rel="noopener">国税庁 税理士試験</a></p>`],
 };
 const NINE = '<p class="m">過去9回：第69〜76回と、第76回の再試験</p>', outs = id => `過去${TERMS}回中 約${new Set(DATA.past.filter(q => !q.orig && q.arts.some(a => by(DATA.arts, a).field === id)).map(TERM)).size}回`;
@@ -456,7 +456,7 @@ let I = null, K = null, redo1 = 0, cur = '', moved = false, scored = '', fixing 
 Grade.law = '国税徴収法|徴収法'; const autoOf = (p, o) => o.a.trim() ? Grade.check(p.points, DATA.grade[p.id], o.a) : null;
 const gmarks = o => JSON.stringify([o.m, o.h, o.n]), byAuto = {};   // byAuto: 自動で選んだままの印。答案を書き直して開いたとき、手で直していなければ選び直す
 const marksBox = p => { const o = sheetOf(p.id), r = autoOf(p, o); return (r && !o.f ? '<p class="m">入力した答案に、必要な言葉・条文・金額があるかを調べて、仮に選んであります。文の意味は読めないので、骨子と比べて、違うものは選び直してください。</p>' : !o.f ? '<p class="m">答案の入力がないので、自動では選んでいません。骨子と比べて、選んでください。</p>' : '') + p.points.map((x, i) => `<div class="gr"><p>${esc(x)}</p>${r ? `<p class="m au">${r[i].hit.length ? `<span>見つかった言葉：${esc(r[i].hit.join('、'))}</span>` : ''}${r[i].miss.length ? `<span>見つからない言葉：<b>${esc(r[i].miss.join('、'))}</b></span>` : ''}</p>` : ''}${seg('採点', [['m', '書けた'], ['h', '一部'], ['n', '書けなかった']].map(([g, t]) => [`gr:${i},${g}`, t, o[g].includes(i)]))}</div>`).join(''); };
-const wipe = o => { o.a = ''; o.m = []; o.h = []; o.n = []; delete o.f; };
+const wipe = o => { o.a = ''; o.m = []; o.h = []; o.n = []; delete o.memo; delete o.f; };
 const pos = {}, trail = [];
 const go = h => { if(location.hash === '#/' + h) draw(true); else location.hash = '#/' + h; };
 // 解いている途中の設定。下から開き、その学び方に関わるものだけを出す。開いている間は、1問ごとの残り時間を止める
@@ -489,9 +489,11 @@ $('#sheet').addEventListener('close', () => {
 $('#sheet').addEventListener('click', e => { const s = e.currentTarget; if(e.target !== s) return; const c = s.classList.contains('ask1'); s.close(); const a = c && document.elementFromPoint(e.clientX, e.clientY); if(a && a.closest('nav a')) a.closest('nav a').click(); });   // 「はじめに」の案内が出ていても、下のメニューは1回で押せる
 { const g = $('.grab'), b = $('#sheet'); let y = null; const end = e => { if(y == null) return; const d = e.clientY - y; y = null; b.style.transform = ''; if(e.type === 'pointerup' && d > 70) b.close(); };   // 上の欄を下へ引くと閉じる
   g.addEventListener('pointerdown', e => { if(!e.target.closest('button')){ y = e.clientY; g.setPointerCapture(e.pointerId); } }); g.addEventListener('pointermove', e => { if(y != null) b.style.transform = `translateY(${Math.max(0, e.clientY - y)}px)`; }); g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end); }
+// 解いている途中の問題で、読んでいた所。ほかの画面へ移っても、アプリを閉じても残す（記録のファイルには入れない）
+let mid = false; const spotAt = h => (parse(get(KEY + 'Spot')) || {})[h] || 0, markSpot = () => { if(!cur || cur === 'run') return; const o = parse(get(KEY + 'Spot')) || {}, y = mid ? Math.round($('#main').scrollTop) : 0; if((o[cur] || 0) === y) return; if(y) o[cur] = y; else delete o[cur]; put(KEY + 'Spot', JSON.stringify(o)); }, offSpot = l => { const o = parse(get(KEY + 'Spot')) || {}; l.forEach(h => delete o[h]); put(KEY + 'Spot', JSON.stringify(o)); };
 function draw(top){
   if($('#sheet').open) $('#sheet').close();
-  if(here) here.y = $('#main').scrollTop; Clk.leave(cur);
+  if(here) here.y = $('#main').scrollTop; markSpot(); Clk.leave(cur);
   let h = location.hash.replace(/^#\//, '') || 'home', [k, a, b] = h.split('/'); if(k !== 'set') fitExam();
   if(k === 'past' && cur !== h && trail.at(-1) !== h && !resume){ const o = S.past[a]; if(o && o.b && o.z && o.z.f && o.z.d < today()) delete o.b; }   // 前の日に「構成だけ」を終えた問題は、「答案を書く」から始める
   let r = Object.hasOwn(P, k) ? P[k](a, b) : null; if(!r){ h = k = 'home'; r = P.home(); history.replaceState(null, '', '#/home'); }
@@ -521,11 +523,11 @@ function draw(top){
   if(k === 'run' && run && run.pick != null && run.i < run.ids.length) A.ans(run.pick);
   if(moved) $('#ttl').focus({ preventScroll: true }); moved = true;
   if(k === 'past' && $('#sc')){ const t = $$('#ab textarea'), was = scored === a; if(t.length){ if(t[0].id === 'ans') t[0].value = sheetOf(a).a; t.forEach(grow); } else $$('[data-act^="gr:"]').forEach(e => e.disabled = true); points(); if(was && (resume || rec && bk) || !rec && grading() && yearOf(a)){ A.score(); if(rec && pos[h]) $('#main').scrollTop = pos[h]; } }
-  if(resume){ $('#main').scrollTop = resume.y || 0; resume = null; } if($('#v .begin')) $('#main').scrollTop = 0;   // 始める画面は、いつも先頭から
+  mid = k === 'past' && !rec && !!r[4] && !$('#v .begin'); if(resume){ $('#main').scrollTop = resume.y || 0; resume = null; } if(mid && !same) $('#main').scrollTop = spotAt(h); if($('#v .begin')) $('#main').scrollTop = 0;   // 始める画面は、いつも先頭から
 }
 // 電卓。tg は答えを入れる欄。欄を押すと開く。スマホのキーボードは出さない（パソコンでは、キーボードからも打てる）
 const dn = Den.make(); let tg = null;
-const face = () => { const t = Den.text(dn); $('#dv').textContent = t; $('#dv').classList.toggle('long', t.length > 9); $('#dm').textContent = Den.marks(dn); };
+const face = () => { const t = Den.text(dn); $('#dv').textContent = t; $('#dv').classList.toggle('long', t.length > 9); $('#dm').textContent = Den.marks(dn); $('#dx span').textContent = Den.show(dn); };
 // 目次に並べる見出し。問1・〔設例〕と、設例の中の番号（「上記7の差押え」のように、番号で引用されるため）
 function toc(k){ const p = k === 'past' && $('#v .doc'); if(!p) return Toc.set(''); const l = [], add = (e, t, s, d) => l.push({ e, t, s, d }); let deep = false;
   for(const e of p.children){ const t = e.textContent, h = t.match(/^〔(設例\d*)〕/), q = t.match(/^(問\d)　/), n = t.match(/^(\d{1,2})　(.*)/); if(h || q){ deep = !!h; add(e, h ? h[1] : t, h ? h[1] : q[1], 0); } else if(deep && n) add(e, n[1] + ' ' + n[2], n[1], 1); }
@@ -562,7 +564,7 @@ function expStatus(){
   const [m, n, old] = expMeta();
   return (m.at ? `最後にエクスポート：${esc(stamp(m.at))}（${n ? n + '日前' : '今日'}）` : 'まだエクスポートしていません。') + (old ? '<br><b>そろそろエクスポートしておくと安心です。</b>' : '');
 }
-const swap = (kind, s) => { put(KEY + 'Undo', JSON.stringify({ kind, at: Date.now(), state: S })); S = s; run = K = here = R = null; keep = {}; keepRun(); save(); look(); };
+const swap = (kind, s) => { put(KEY + 'Spot', null); mid = false; put(KEY + 'Undo', JSON.stringify({ kind, at: Date.now(), state: S })); S = s; run = K = here = R = null; keep = {}; keepRun(); save(); look(); };
 const toast = t => { draw(true); $('#msg').textContent = t; $('#main').scrollTop += $('#data').getBoundingClientRect().top - $('#main').getBoundingClientRect().top - 16; };
 function offer(text){
   const o = parse(text), d = clean(o), at = o && Date.parse(o.exportedAt); if(d) ['range', 'rank'].forEach(k => { if(!(k in o)) d[k] = S[k]; }); incoming = d;
@@ -640,12 +642,12 @@ const A = {
   // 始める。v があれば時間を計る。1回分を通すときは、採点ずみの答案を消して、最初の問を開く
   begin(v){
     const id = cid(), y = id[0] === 'y' && by(YEARS, id.slice(1));
-    if(y){ const l0 = y.list.map(p => S.past[p.id]).filter(o => o && o.f); if(l0.some(o => o.a) && !confirm('この回の前の答案を消して、計り始めます。前回の点は残ります。') || !Clk.start(id, 120)) return; l0.forEach(wipe); save(); return go('past/' + y.list[0].id); }
+    if(y){ const l0 = y.list.map(p => S.past[p.id]).filter(o => o && o.f); if(l0.some(o => o.a) && !confirm('この回の前の答案を消して、計り始めます。前回の点は残ります。') || !Clk.start(id, 120)) return; l0.forEach(wipe); offSpot(y.list.map(p => 'past/' + p.id)); save(); return go('past/' + y.list[0].id); }
     if(v && !Clk.start(id, pMins(by(DATA.past, id)))) return; S.go = Object.fromEntries(Object.entries(S.go).filter(([, d]) => d === today())); S.go[goKey(id)] = today(); save(); draw(true); },
   back(v){ Clk.back(!!v, () => draw(true)); },
   reclock(v, b){ if(Clk.start(cid(), pMins(by(DATA.past, pid())))) b.textContent = '時間を計り直す'; },
   timer0(){ if(Clk.left() && !confirm('時計を消しますか。書いた答案と採点は残ります。')) return; S.clk = null; save(); draw(true); },
-  score(){ scored = pid(); const p = by(DATA.past, scored), o = past(), r = !o.f && autoOf(p, o); if(r && ['[[],[],[]]', byAuto[cid()]].includes(gmarks(o))){ o.m = []; o.h = []; o.n = []; r.forEach((x, i) => o[x.g].push(i)); byAuto[cid()] = gmarks(o); save(); } if(!o.f){ $('#grs').innerHTML = marksBox(p); points(); } if(S.clk && S.clk.id === cid() && Clk.runs()) Clk.stop(); $$('[data-act=score]').forEach(b => b.hidden = true); if(!o.f){ act(''); Ans.set(null); $('#my').innerHTML = (o.a || '').trim() ? `<h2>書いた${isB(scored) ? '構成' : '答案'}</h2><div class="card pre">${esc(o.a)}</div>` : ''; } $('#sc').hidden = false; toc('past'); const m = $('#main'); m.scrollTop += $('#sc').getBoundingClientRect().top - m.getBoundingClientRect().top - 8; },
+  score(){ scored = pid(); const p = by(DATA.past, scored), o = past(), r = !o.f && autoOf(p, o); if(r && ['[[],[],[]]', byAuto[cid()]].includes(gmarks(o))){ o.m = []; o.h = []; o.n = []; r.forEach((x, i) => o[x.g].push(i)); byAuto[cid()] = gmarks(o); save(); } if(!o.f){ $('#grs').innerHTML = marksBox(p); points(); } if(S.clk && S.clk.id === cid() && Clk.runs()) Clk.stop(); $$('[data-act=score]').forEach(b => b.hidden = true); if(!o.f){ act(''); Ans.set(null); $('#my').innerHTML = (o.a || '').trim() ? `<h2>書いた${isB(scored) ? '構成' : '答案'}</h2><div class="card pre">${esc(o.a)}</div>` : ''; if(o.memo) $('#my').innerHTML += `<h2>メモ</h2><div class="card pre">${esc(o.memo)}</div>`; } $('#sc').hidden = false; toc('past'); const m = $('#main'); m.scrollTop += $('#sc').getBoundingClientRect().top - m.getBoundingClientRect().top - 8; },
   mode(v){ const id = pid(), o = S.past[id] || (S.past[id] = newSheet()), c = S.clk && S.clk.id === cid(); if(!!v === !!o.b) return; if(c && Clk.runs() && !confirm('計っている時計を、初めに戻します。')) return;
     if(c) S.clk = null; if(v) o.b = true; else delete o.b; scored = ''; save(); const m = $('#main'), y = m.scrollTop; draw(true); m.scrollTop = y; $(`[data-act="mode:${v}"]`).focus({ preventScroll: true }); },
   gr(v, b){ const [i, g] = v.split(','), o = past(), had = o[g].includes(+i); for(const k of 'mhn') o[k] = o[k].filter(x => x !== +i); if(!had) o[g] = [...o[g], +i].sort((x, y) => x - y); save(); [...b.parentNode.children].forEach(e => e.setAttribute('aria-pressed', e === b && !had)); points(); },
@@ -656,7 +658,7 @@ const A = {
     o.f = true; o.s = points(); o.d = today(); if(fixing !== o) dayOf(today()).p++; fixing = null; delete S.go[goKey(id)]; if(S.clk && (S.clk.id === cid() || y && y.list.every(p => (S.past[p.id] || {}).f))) S.clk = null;   // 解き終えた時計は消す
     save(); draw(true); A.score(); const m = $('#main'), e = $('#rec'); if(e){ m.scrollTop += e.getBoundingClientRect().top - m.getBoundingClientRect().top - 24; e.focus({ preventScroll: true }); } },
   regrade(){ const o = past(); fixing = o; delete o.f; save(); draw(true); A.score(); },   // 同じ日のうちの付け直し。解いた数は増やさない
-  retry(){ const o = past(); if(o.a && !confirm('前回の答案を消して、もう一度解きます。前回の点は残ります。')) return; scored = ''; wipe(o); delete S.go[goKey(pid())]; if(S.clk && S.clk.id === cid()) S.clk = null; save(); draw(true); },
+  retry(){ const o = past(); if((o.a || o.memo) && !confirm('前回の答案とメモを消して、もう一度解きます。前回の点は残ります。')) return; scored = ''; wipe(o); delete S.go[goKey(pid())]; if(S.clk && S.clk.id === cid()) S.clk = null; save(); draw(true); },
   gall(){ const y = yearOf(pid()), n = y.list.filter(p => !(S.past[p.id] || {}).a).length; if(!confirm(`時計を終えて、採点へ進みますか。${n ? `答案を入れていない問が、${n}問あります。` : ''}`)) return; S.clk = { id: S.clk.id, end: 0, left: 0, g: 1 }; save(); A.gnext(); },
   gnext(){ const y = by(YEARS, S.clk.id.slice(1)), x = toGrade(y); if(cur.startsWith('past/') && x.id !== pid()) trail.pop(); go('past/' + x.id); },   // まだ採点していない、いちばん前の問題へ
   amv(h){ Ans.hold(); trail.pop(); go(h); },   // 1回分を通すときの ‹ ›。「戻る」で回の画面へ戻れるように、通った順には残さない
@@ -712,7 +714,7 @@ document.addEventListener('click', e => {
   m.addEventListener('touchend', end); m.addEventListener('touchcancel', end); }
 document.addEventListener('focusin', e => { if(!$('#den').hidden && e.target.matches('#step input')) aim(e.target); });
 document.addEventListener('click', e => { if($('#den').hidden && e.target.matches('#step input:not([readonly])')) A.den(e.target); });   // 答えの欄を押すと、電卓を開く
-document.addEventListener('input', e => { const t = e.target; if(t.id === 'ans' || t.dataset.h){ past().a = t.dataset.h ? Ans.parts.join() : t.value; save(); } if(t.tagName === 'TEXTAREA') grow(t); if(t.closest('#step')){ vals(); keepRun(); } });
+document.addEventListener('input', e => { const t = e.target; if(t.id === 'memo'){ past().memo = t.value; save(); } if(t.id === 'ans' || t.dataset.h){ past().a = t.dataset.h ? Ans.parts.join() : t.value; save(); } if(t.tagName === 'TEXTAREA') grow(t); if(t.closest('#step')){ vals(); keepRun(); } });
 document.addEventListener('change', async e => {
   const t = e.target;
   if(t.dataset.own){ const k = t.dataset.own, a = $$(`[data-own="${k}"]`).map(e => e.value.normalize('NFKC').trim()); setOwn(k, a.every(x => /^\d*$/.test(x)) && a.some(x => x) ? a.reduce((s, x) => s * 60 + +x, 0) : parseInt(S.time[k])); if(!a.every(x => /^\d*$/.test(x)) || !a.some(x => x)) $(`#t_${k} .rng`).textContent = '数字で入れてください。'; }
@@ -734,12 +736,12 @@ addEventListener('hashchange', () => draw());
 function sync(){
   if(!saveOk){ save(); if(!saveOk) return; }   // 保存できていない間は、読み直さない（書いたものが消えるため）
   load(); look(); const [k, a] = cur.split('/'), now = today() + JSON.stringify(S), same = now === seen; seen = now;
-  if(k === 'past'){ const l = $$('#ab textarea'), t = l[0], one = t && t.id === 'ans', v = sheetOf(a).a; if(!t || sheetOf(a).f){ if(!same) draw(true); } else if((one ? t.value : Ans.parts.join()) !== v && (!document.hasFocus() || !l.includes(document.activeElement))){ if(one) t.value = v; else Ans.parts.fill(v); l.forEach(grow); } }
+  if(k === 'past'){ const l = $$('#ab textarea:not(#memo)'), t = l[0], one = t && t.id === 'ans', v = sheetOf(a).a; if(!t || sheetOf(a).f){ if(!same) draw(true); } else if((one ? t.value : Ans.parts.join()) !== v && (!document.hasFocus() || !l.includes(document.activeElement))){ if(one) t.value = v; else Ans.parts.fill(v); l.forEach(grow); } }
   else if(!same && ['home', 'review', 'learn', 'solve', 'log', 'field', 'points', 'art', 'cards', 'quizzes', 'calcs', 'sets', 'years', 'year', 'set'].includes(k) && !incoming && !($('#paste') || {}).value && !(document.activeElement || {}).dataset?.own){ const m = $('#main'), y = m.scrollTop; draw(true); m.scrollTop = y; }
   faceT();
 }
 addEventListener('storage', e => { if(e.key === KEY) sync(); else if(e.key === 'bjTextScale') look(); });
-document.addEventListener('visibilitychange', () => { if(!document.hidden) sync(); });
+document.addEventListener('visibilitychange', () => { if(document.hidden) markSpot(); else sync(); }); addEventListener('pagehide', markSpot);
 load(); look(); seen = today() + JSON.stringify(S); keep = lastKeep();
 K = lastCalc();
 { const r = lastRun(), h = location.hash.slice(2), o = r && Object.values(keep).find(o => o.h === h && o.run && o.run.i === r.i && o.run.pick === r.pick && o.run.ids.join() === r.ids.join()); if(o) run = o.run; }   // 読み込み直した画面の続き
