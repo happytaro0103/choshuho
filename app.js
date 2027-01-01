@@ -347,7 +347,7 @@ run(kind, id){
   }
   const x = by(all(), run.ids[run.i]), a = by(DATA.arts, x.art), t = tries(), head = `<p class="m">${esc(a.no)}　${esc(a.name)}　<span id="cnt" style="white-space:nowrap">残り${SRS.rest(run, getI)}問</span>　<span id="good" style="white-space:nowrap">正解${run.good}</span>${t ? '　もう一度' : ''}</p>${run.i ? fixBtn() : ''}`;
   if(x.items){ const hole = (t, c) => `<button class="blank${c}" aria-label="空欄。押すと答えが見えます">${t}</button>`;
-    return [run.title, `${seg('隠し方', [['full:', '空欄だけ隠す', !S.full], ['full:1', '全部隠す', S.full]])}` + head + `<div class="card"><h3>${esc(x.label)}</h3><p>${esc(x.lead)}</p><ol>${x.items.map(t => '<li>' + (S.full ? hole(esc(t.replace(/\{\{|\}\}/g, '')), ' full') : esc(t).replace(/\{\{(.+?)\}\}/g, (_, w) => hole(w, ''))) + '</li>').join('')}</ol><p class="m">${S.full ? `全部で${x.items.length}項目です。声に出すか、頭の中で言ってから、押して確かめてください。` : '空欄を押すと、答えが見えます。'}</p></div>
+    return [run.title, `${seg('隠し方', [['full:', '空欄だけ隠す', !S.full], ['full:1', '全部隠す', S.full]])}` + head + `<div class="card"><h3>${esc(x.label)}</h3><p>${esc(x.lead)}</p><ol>${x.items.map(t => '<li>' + (S.full ? hole(esc(t.replace(/\{\{|\}\}/g, '')), ' full') : esc(t).replace(/\{\{(.+?)\}\}/g, (_, w) => hole(w, ''))) + '</li>').join('')}</ol><p class="m" id="hint">${S.full ? `全部で${x.items.length}項目です。声に出すか、頭の中で言ってから、押して確かめてください。` : '空欄を押すと、答えが見えます。'}</p></div>
     <div id="rate" hidden><p class="m">条文：${rf(esc(a.no))}</p><p><a class="go" href="#/art/${a.id}">要点を読む</a></p></div>`, btn('open', 'すべての答えを見る')]; }
   if(run.pick == null) run.ord = x.opts.length > 2 ? shuffle(x.opts.map((_, i) => i)) : [0, 1];
   return [run.title, head + `<p class="q">${bold(x.q)}</p>${run.ord.map(i => `<button class="opt" data-act="ans:${i}">${esc(x.opts[i])}</button>`).join('')}<div id="ex" aria-live="polite"></div>`, '', 'ask'];
@@ -607,7 +607,7 @@ const A = {
   cardsAll: v => A.ten('cards', 'cardsAll', v), quizAll: v => A.ten('quiz', 'quizAll', v),
   ten(k, act, v = ''){ const m = /(^|\/)more$/.test(v), f = m ? v.slice(0, -5) : v, c = k === 'cards', at = f ? '/' + f : ''; start(k, pick10(allOf(c ? DATA.cards : DATA.quiz, f), m), c ? '暗記カード' : '一問一答', (c ? 'cards' : 'quizzes') + at, undefined, act + at); },
   open(){
-    const x = by(all(), run.ids[run.i]), l = late(); stopT(); $$('.blank').forEach(x => { x.classList.add('open'); x.removeAttribute('aria-label'); }); $('#rate').hidden = false;
+    const x = by(all(), run.ids[run.i]), l = late(); stopT(); $$('.blank').forEach(x => { x.classList.add('open'); x.removeAttribute('aria-label'); }); $('#rate').hidden = false; if(!S.full) $('#hint').hidden = true;
     act(`<h2>思い出せましたか</h2>${l ? '<p class="m">時間を過ぎたので、「難しい」までで記録します。</p>' : ''}${SRS.rate(S.items[x.id], x.id, l ? .5 : 2)}`); focusOn('#act h2'); run.open = true; keepRun();
   },
   rate(g){ const over = !!(T && T.over); if(over) g = Math.min(g, .5); result(+g); if(run.snap) run.snap.over = over; turn(); run.open = false; run.bl = []; draw(true); },
