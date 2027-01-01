@@ -1,4 +1,4 @@
-// 国税徴収法。画面は住所の # の後ろで決まる（#/home など）。学習記録は localStorage の choshuho に入れる。
+// 国税徴収法。今の画面は、住所ではなく履歴の中に覚える（go の上の説明）。学習記録は localStorage の choshuho に入れる。
 'use strict';
 (() => {
 const KEY = 'choshuho', $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], V = $('#v');
@@ -337,7 +337,7 @@ quizzes: f => two('quizzes', '一問一答', f, { of: f => DATA.quiz.filter(x =>
 run(kind, id){
   if(!run) run = lastRun();
   if(kind){ const a = by(DATA.arts, id), src = kind === 'cards' ? DATA.cards : kind === 'quiz' ? DATA.quiz : null; if(!a || !src) return null;
-    const key = kind + id; if(!run || run.key !== key || run.i >= run.ids.length && ![cur, trail.at(-1)].includes(location.hash.slice(2))) run = { key, kind, ids: weakFirst(src.filter(x => x.art === id)).map(x => x.id), i: 0, title: kind === 'cards' ? '暗記カード' : '一問一答', home: (kind === 'cards' ? 'cards/' : 'quizzes/') + a.field, good: 0, was: {}, pick: null, pd: dayEnd() }, run.n = run.ids.length; }
+    const key = kind + id; if(!run || run.key !== key || run.i >= run.ids.length && ![cur, trail.at(-1)].includes(at())) run = { key, kind, ids: weakFirst(src.filter(x => x.art === id)).map(x => x.id), i: 0, title: kind === 'cards' ? '暗記カード' : '一問一答', home: (kind === 'cards' ? 'cards/' : 'quizzes/') + a.field, good: 0, was: {}, pick: null, pd: dayEnd() }, run.n = run.ids.length; }
   if(!run) return null;
   if(run.i >= run.ids.length) {
     const w0 = run.was || {}, u = [1, 2, 3].map(i => Object.keys(w0).filter(id => w0[id] < i && stage(S.items[id]) >= i).length), k = gain(inR(units()))[0], ng = (run.ng || []).map(i => by(all(), i)), m = moreBtn(), fo = follow(), when = x => { const d = S.items[x.id] ? S.items[x.id].due - today() : 0; return d < 1 ? '' : `　次は${d === 1 ? '明日' : d + '日後'}`; };
@@ -456,7 +456,10 @@ const gmarks = o => JSON.stringify([o.m, o.h, o.n]), byAuto = {};   // byAuto: �
 const marksBox = p => { const o = sheetOf(p.id), r = autoOf(p, o); return (r && !o.f ? '<p class="m">入力した答案に、必要な言葉・条文・金額があるかを調べて、仮に選んであります。文の意味は読めないので、骨子と比べて、違うものは選び直してください。</p>' : !o.f ? '<p class="m">答案の入力がないので、自動では選んでいません。骨子と比べて、選んでください。</p>' : '') + p.points.map((x, i) => `<div class="gr"><p>${esc(x)}</p>${r ? `<p class="m au">${r[i].hit.length ? `<span>見つかった言葉：${esc(r[i].hit.join('、'))}</span>` : ''}${r[i].miss.length ? `<span>見つからない言葉：<b>${esc(r[i].miss.join('、'))}</b></span>` : ''}</p>` : ''}${seg('採点', [['m', '書けた'], ['h', '一部'], ['n', '書けなかった']].map(([g, t]) => [`gr:${i},${g}`, t, o[g].includes(i)]))}</div>`).join(''); };
 const wipe = o => { o.a = ''; o.m = []; o.h = []; o.n = []; delete o.memo; delete o.f; };
 const pos = {}, trail = [];
-const go = h => { if(location.hash === '#/' + h) draw(true); else location.hash = '#/' + h; };
+// 今の画面（home など）は、住所ではなく履歴の中（history.state.h）に覚える。画面を切りかえても、住所は変えない（ポーカーなどと同じ。変えると、iPhone の Safari が別の住所と見て、タブのアイコンを親ページの H に戻す）
+// 画面のリンクを新しいタブで開いたときなど、住所の # の後ろに画面があれば、履歴に移して住所から消す
+const at = () => { if(/^#\//.test(location.hash)) history.replaceState({ h: location.hash.slice(2) }, '', location.pathname + location.search); return history.state && history.state.h || 'home'; };
+const go = h => { if(at() === h) draw(true); else { history.pushState({ h }, ''); draw(); } };
 // 解いている途中の設定。下から開き、その学び方に関わるものだけを出す。開いている間は、1問ごとの残り時間を止める
 let paused = null;
 const nowQ = () => cur === 'run' || cur.startsWith('run/') ? run && by(all(), run.ids[run.i]) : null;
@@ -492,9 +495,9 @@ let mid = false; const spotAt = h => (parse(get(KEY + 'Spot')) || {})[h] || 0, m
 function draw(top){
   if($('#sheet').open) $('#sheet').close();
   if(here) here.y = $('#main').scrollTop; markSpot(); Clk.leave(cur);
-  let h = location.hash.replace(/^#\//, '') || 'home', [k, a, b] = h.split('/'); if(k !== 'set') fitExam();
+  let h = at(), [k, a, b] = h.split('/'); if(k !== 'set') fitExam();
   if(k === 'past' && cur !== h && trail.at(-1) !== h && !resume){ const o = S.past[a]; if(o && o.b && o.z && o.z.f && o.z.d < today()) delete o.b; }   // 前の日に「構成だけ」を終えた問題は、「答案を書く」から始める
-  let r = Object.hasOwn(P, k) ? P[k](a, b) : null; if(!r){ h = k = 'home'; r = P.home(); history.replaceState(null, '', '#/home'); }
+  let r = Object.hasOwn(P, k) ? P[k](a, b) : null; if(!r){ h = k = 'home'; r = P.home(); history.replaceState({ h }, ''); }
   const bk = cur !== h && (trail.at(-1) === h || trail.at(-2) === h);   // 前の画面に戻ったか
   if(cur && cur !== h){ pos[cur] = $('#main').scrollTop; if(trail.at(-1) !== h){ if(trail.at(-2) === h) trail.pop(); else trail.push(h); } } else if(!trail.length) trail.push(h);
   const back = cur !== h && !top && trail.at(-1) === h && pos[h] && (k === 'run' ? run.i >= run.ids.length : !/^(calc\/|past\/)/.test(h));
@@ -539,7 +542,7 @@ const points = () => { const o = sheetOf(pid()), all = by(DATA.past, pid()).poin
 // 電卓を開いたとき、入力欄が見え、計算に使う数字が問題の欄に出る位置に合わせる
 const seat = () => { const m = $('#ab'), b = boxOf(m), c = boxOf(tg); if(c.bottom > b.bottom - 14) m.scrollTop += c.bottom - b.bottom + 14; else if(c.top < b.top + 14) m.scrollTop -= b.top + 14 - c.top;
   const f = $('#v .card table,#v .card .tl'); if(f){ const v = $('#main'), b = boxOf(v), r = boxOf(f); if(r.bottom > b.bottom || r.top < b.top) v.scrollTop += r.top - b.top - 14; } };
-const cid = () => { const [k, a] = location.hash.slice(2).split('/'); return k === 'year' ? 'y' + a : a; };
+const cid = () => { const [k, a] = at().split('/'); return k === 'year' ? 'y' + a : a; };
 const pid = () => cur.split('/')[1];
 const past = () => { const id = pid(), o = S.past[id] || (S.past[id] = newSheet()); return isB(id) ? o.z || (o.z = newSheet()) : o; };
 const scale = () => { const v = parseFloat(get('bjTextScale')); return v >= .85 && v <= 1.8 ? v : 1; };
@@ -701,6 +704,8 @@ document.addEventListener('click', e => {
   const a = e.target.closest('nav a'), o = a && keep[a.hash.slice(2)]; if(!o || a.hasAttribute('aria-current')) return;
   e.preventDefault(); resume = o; if(o.run) run = o.run; go(o.h);
 });
+// 画面のリンク。住所を変えずに開く
+document.addEventListener('click', e => { const l = e.target.closest('a[href^="#/"]'); if(!l || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); const h = l.hash.slice(2); if(at() !== h) go(h); });
 // 「はじめに」の読むページを、横のスワイプでめくる（左へ＝次へ、右へ＝戻る）。最初のページで右へ・最後のページで左へは、少し動いて戻るだけ（一覧や練習問題へは、ボタンで進む）
 { const m = $('#main'); let x0 = 0, y0 = 0, t0 = 0, dx = 0, md = 'v';   // md: null まだ決めていない・h 横・v 縦（何もしない）
   const to = d => $(`#act ${d < 0 ? '.btn:not(.sub)' : '.sub'}[data-act^="ip:"]`), face = (t, o, s) => { V.style.transition = s; V.style.transform = t; V.style.opacity = o; };
@@ -729,7 +734,7 @@ document.addEventListener('pointerdown', e => { holdEnd(); held = false; const b
 document.addEventListener('click', e => { const b = e.target.closest('[data-step]'); if(b && !held) stepOwn(b.dataset.step); held = false; });
 document.addEventListener('contextmenu', e => { if(e.target.closest('[data-step]')) e.preventDefault(); });
 document.addEventListener('keydown', e => { if(e.key === 'Enter' && !e.isComposing && e.target.dataset.own) e.target.blur(); });
-addEventListener('hashchange', () => draw());
+addEventListener('popstate', () => draw());
 // ほかのタブで記録が変わったとき。書いていない答案の欄は、新しい中身に合わせる
 function sync(){
   if(!saveOk){ save(); if(!saveOk) return; }   // 保存できていない間は、読み直さない（書いたものが消えるため）
@@ -742,7 +747,7 @@ addEventListener('storage', e => { if(e.key === KEY) sync(); else if(e.key === '
 document.addEventListener('visibilitychange', () => { if(document.hidden) markSpot(); else sync(); }); addEventListener('pagehide', markSpot);
 load(); look(); seen = today() + JSON.stringify(S); keep = lastKeep();
 K = lastCalc();
-{ const r = lastRun(), h = location.hash.slice(2), o = r && Object.values(keep).find(o => o.h === h && o.run && o.run.i === r.i && o.run.pick === r.pick && o.run.ids.join() === r.ids.join()); if(o) run = o.run; }   // 読み込み直した画面の続き
+{ const r = lastRun(), h = at(), o = r && Object.values(keep).find(o => o.h === h && o.run && o.run.i === r.i && o.run.pick === r.pick && o.run.ids.join() === r.ids.join()); if(o) run = o.run; }   // 読み込み直した画面の続き
 draw(true); setTimeout(openIntro, 400);   // 描き終わる前に出て、ちらつかないように
 // 電波がなくても使えるようにする（sw.js）。使えない環境では、何もしない
 try{ if(/^http/.test(location.protocol)) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); }catch(e){}
