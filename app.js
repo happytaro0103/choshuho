@@ -161,7 +161,7 @@ const lastRun = () => { try{ const r = JSON.parse(sessionStorage.getItem(KEY + '
 const lastCalc = () => { try{ const o = JSON.parse(sessionStorage.getItem(KEY + 'Calc')), n = o.q.steps.length; if(!by(DATA.calc.list, o.id) || !(o.i >= 0 && o.i < n) || !Array.isArray(o.q.facts)) return null; const s = limit('calc', o.q); o.T = s ? { left: o.over ? 0 : s * 1000, end: 0, over: !!o.over } : null; return o; }catch(e){ return null; } };
 const lastKeep = () => { try{ return Object.fromEntries(Object.entries(JSON.parse(sessionStorage.getItem(KEY + 'Keep')) || {}).filter(([k, o]) => k === 'rest' ? okRun(o.run) : /^(run(\/\w+)*|calc\/\w+|past\/\w+)$/.test(o.h) && Array.isArray(o.trail) && (!/^run/.test(o.h) || okRun(o.run)))); }catch(e){ return {}; } };
 const ART = 20, tries = () => run.ids.slice(0, run.i).filter(x => x === run.ids[run.i]).length;   // tries: この回で、前に何回出したか
-function start(kind, ids, title, home, tab, more){ if(!ids.length) return; run = { kind, ids, i: 0, title, home, tab, more, n: ids.length, good: 0, was: {}, pick: null, pd: dayEnd() }; go('run'); }
+function start(kind, ids, title, home, tab, more){ if(!ids.length) return; run = { kind, ids, i: 0, title, home, tab, more, n: ids.length, good: 0, was: {}, pick: null, pd: dayEnd(), pn: newEnd() }; go('run'); }
 // 復習の3つの出し方。その日のうちなら、途中からの続きに戻る
 //   review: 今日の復習（できなかったもの → 重要度 → 期日の順）  miss: 間違えて、まだ覚えきっていないもの  wait: 期日がまだ来ていないもの（期日の近い順）
 // miss は、定着したら外す。review は、前回できなかったもの・重要度の高いものから出す（たまったときに、大事なものが残らないように）。miss と wait は、その日に解いたものを後に回す（同じ問題ばかり出ないように）
@@ -205,7 +205,7 @@ function follow(){
   if(Object.hasOwn(REV, run.more || '')) return null; const xs = [...new Set(run.ids)].map(i => by(all(), i)), on = x => xs.some(y => y.art === x.art);
   const q = xs.every(x => x.items) ? weakFirst(later(DATA.quiz.filter(on))).slice(0, 10) : []; if(q.length) return { ids: q.map(x => x.id), t: '続けて一問一答を解く', m: `今覚えた条文　${q.length}問` };
   const c = DATA.calc.list.find(c => on(c) && (!S.calc[c.id] || !S.calc[c.id].l && S.calc[c.id].d !== today())); return c ? { calc: c.id, t: '続けて計算を解く', m: esc(c.name) } : null; }
-const pace = () => { const u = inR(units()); return PACE.plan({ t: today(), left: left(), total: u.length, seen: u.filter(rec).length, days: S.days, rv: duePure() }); }, duePure = () => due().filter(x => S.items[x.id].st === 1).length + calcs(true).filter(c => S.calc[c.id].st === 1).length, dueNow = () => PACE.today(pace(), due().length + calcs(true).length, duePure()), dayEnd = () => left() > 0 && PACE.done(pace(), dueNow()), ten1 = () => { const p = pace(), n = p.goal - p.did; return n > 0 ? Math.min(10, n) : 10; };   // ten1: ホームから始めるときの、1回の数。今日の目安の残り（終わっていれば10）
+const pace = () => { const u = inR(units()); return PACE.plan({ t: today(), left: left(), total: u.length, seen: u.filter(rec).length, days: S.days, rv: duePure() }); }, duePure = () => due().filter(x => S.items[x.id].st === 1).length + calcs(true).filter(c => S.calc[c.id].st === 1).length, dueNow = () => PACE.today(pace(), due().length + calcs(true).length, duePure()), dayEnd = () => left() > 0 && PACE.done(pace(), dueNow()), newEnd = () => left() > 0 && PACE.met(pace()), ten1 = () => { const p = pace(), n = p.goal - p.did; return n > 0 ? Math.min(10, n) : 10; };   // ten1: ホームから始めるときの、1回の数。今日の目安の残り（終わっていれば10）
 function startNew(){ const [a, n] = fresh(); start('mix', a.slice(0, ten1()).map(x => x.id), '新しい' + n, 'home', n === 'カード' ? 'learn' : 'solve', 'fresh'); }
 // 終わりの画面の「続けて」のボタン。今日まだ解いていないものが残っているときだけ出す
 const MORE = { ...Object.fromEntries(Object.keys(REV).map(k => [k, () => [REV[k][1](), ART]])), fresh: () => [fresh()[0], 10], cardsAll: f => [allOf(DATA.cards, f), 10], quizAll: f => [allOf(DATA.quiz, f), 10] };
@@ -218,7 +218,10 @@ function result(g){
   const z = { id, i: run.i, o: o || null, dk: today(), g, good: run.good, ng: run.ng, ids: [...run.ids] }; run.was = run.was || {}; if(!t) run.was[id] = stage(o);
   Object.assign(z, mark(id, g)); run.snap = z; run.last = z.m; if(!t){ if(g) run.good++; else run.ng = [...(run.ng || []), id]; }
 }
-const turn = () => SRS.turn(run, getI);
+// まとめて解いている途中で、今日の目安に届いたら、次の問題の前に知らせの画面を出す（run.stop）。1つの知らせは、1回に1度だけ。最後の問題のときは、結果の画面に出す
+function halt(){ run.stop = ''; if(run.i >= run.ids.length) return; if(!run.pd && dayEnd()){ run.pd = run.pn = true; run.stop = 'fin'; } else if(!run.pn && newEnd()){ run.pn = true; run.stop = 'near'; } }
+const stopped = () => { const on = btn('goon', `このまま続ける<small>残り${SRS.rest(run, getI)}問</small>`, 1), rv = calcs(true).length > 0 || due().some(x => !run.ids.includes(x.id)); return run.stop === 'fin' ? PACE.fin(pace()) + btn('to:home', 'ホームへ戻る') + on : PACE.near(dueNow(), rv ? on : on.replace(' sub', ''), rv); };   // rv：いまの回の外にも、復習が残っているか
+const turn = () => { SRS.turn(run, getI); halt(); };
 function unmark(){ const z = run.snap, d = S.days[z.dk]; z.o ? S.items[z.id] = z.o : delete S.items[z.id]; if(d){ d.m -= z.m; if(!z.same){ d.c--; if(z.g) d.k--; tally(d, z.o, z.g, z.dk, -1); } if(d.c < 1 && !d.p) delete S.days[z.dk]; } run.i = z.i; run.good = z.good; run.ng = z.ng; run.ids = z.ids; run.snap = null; run.last = 0; save(); }
 const canFix = () => run.snap && run.snap.i === run.i - 1 && by(DATA.cards, run.snap.id) && run.pick == null, fixBtn = () => canFix() ? '<p class="fix"><button class="tx" data-act="fix">前の評価を直す</button></p>' : '';
 // もう一度解く時期の過去問。書けた項目が6割未満なら5日後・それ以外は45日後。試験の60日前からは、45日では次の回が来ないので14日後
@@ -337,12 +340,15 @@ quizzes: f => two('quizzes', '一問一答', f, { of: f => DATA.quiz.filter(x =>
 run(kind, id){
   if(!run) run = lastRun();
   if(kind){ const a = by(DATA.arts, id), src = kind === 'cards' ? DATA.cards : kind === 'quiz' ? DATA.quiz : null; if(!a || !src) return null;
-    const key = kind + id; if(!run || run.key !== key || run.i >= run.ids.length && ![cur, trail.at(-1)].includes(at())) run = { key, kind, ids: weakFirst(src.filter(x => x.art === id)).map(x => x.id), i: 0, title: kind === 'cards' ? '暗記カード' : '一問一答', home: (kind === 'cards' ? 'cards/' : 'quizzes/') + a.field, good: 0, was: {}, pick: null, pd: dayEnd() }, run.n = run.ids.length; }
+    const key = kind + id; if(!run || run.key !== key || run.i >= run.ids.length && ![cur, trail.at(-1)].includes(at())) run = { key, kind, ids: weakFirst(src.filter(x => x.art === id)).map(x => x.id), i: 0, title: kind === 'cards' ? '暗記カード' : '一問一答', home: (kind === 'cards' ? 'cards/' : 'quizzes/') + a.field, good: 0, was: {}, pick: null, pd: dayEnd(), pn: newEnd() }, run.n = run.ids.length; }
   if(!run) return null;
+  if(run.stop) return [run.title, stopped()];
   if(run.i >= run.ids.length) {
     const w0 = run.was || {}, u = [1, 2, 3].map(i => Object.keys(w0).filter(id => w0[id] < i && stage(S.items[id]) >= i).length), k = gain(inR(units()))[0], ng = (run.ng || []).map(i => by(all(), i)), m = moreBtn(), fo = follow(), when = x => { const d = S.items[x.id] ? S.items[x.id].due - today() : 0; return d < 1 ? '' : `　次は${d === 1 ? '明日' : d + '日後'}`; };
     const back = x => `<details><summary><b>${x.items ? esc(x.label) : bold(x.q)}</b><span class="m">${x.items ? esc(by(DATA.arts, x.art).no) + '　暗記カード' : '正しい答え：' + esc(x.opts[x.a])}${when(x)}</span></summary>${x.items ? `<ol>${x.items.map(t => '<li>' + esc(t.replace(/\{\{|\}\}/g, '')) + '</li>').join('')}</ol>` : `<p>${rich(x.ex)}</p>`}<p><a class="go" href="#/art/${x.art}">要点を読む</a></p></details>`;
-    return [run.title, (!run.pd && dayEnd() ? PACE.fin(pace()) : '') + `<div class="card"><h3>${run.n}問が終わりました</h3>${stats([[`${run.good}／${run.n}`, '正解'], ...[[u[0], '新しく正解'], [u[1], '復習へ'], [u[2], '定着']].filter(x => x[0]).map(([n, t]) => [plus(n), t])])}<p class="m">${k ? `定着した問題は、${S.range === 'ABC' ? '全部' : '重要度' + [...S.range].join('・')}で${k}問です。` : ''}${run.n < 2 && run.ids.some(id => SRS.learning(S.items[id])) ? '少し時間をおいて、「今日の復習」にもう一度出ます。' : ''}${u[2] ? '' : '次に出すまでの間隔が21日以上になると「定着」です。'}</p>${fo ? btn('follow', `${fo.t}<small>${fo.m}</small>`) : ''}${fo ? m.replace('class="btn"', 'class="btn sub"') : m}${btn('up:' + run.home, run.home === 'home' ? 'ホームへ戻る' : '一覧へ戻る', m || fo)}${fixBtn()}</div>`
+    const nr = !run.pn && newEnd() && !dayEnd();   // nr：この回で新しい問題が今日の数に届き、復習が残っている。復習へ進むボタンと、そのまま続けるボタン（go1）を、上の知らせにまとめる。続けるものがこの回にないときは、ホームの「次にすること」へ進む
+    const fb = fo ? btn('follow', `${fo.t}<small>${fo.m}</small>`, nr) : '', mb = fo || nr ? m.replace('class="btn"', 'class="btn sub"') : m, cr = nr && course(), go1 = nr && (fb || mb || (cr ? btn(['cards', 'quiz'].includes(cr.now[0]) ? 'fresh' : 'step:' + cr.now[0], `続けて次へ進む<small>${cr.f.name}　${cr.now[1]}</small>`, 1) : '')), rest = (fb + mb).replace(go1 || '', '');
+    return [run.title, (!run.pd && dayEnd() ? PACE.fin(pace()) : nr ? PACE.near(dueNow(), go1) : '') + `<div class="card"><h3>${run.n}問が終わりました</h3>${stats([[`${run.good}／${run.n}`, '正解'], ...[[u[0], '新しく正解'], [u[1], '復習へ'], [u[2], '定着']].filter(x => x[0]).map(([n, t]) => [plus(n), t])])}<p class="m">${k ? `定着した問題は、${S.range === 'ABC' ? '全部' : '重要度' + [...S.range].join('・')}で${k}問です。` : ''}${run.n < 2 && run.ids.some(id => SRS.learning(S.items[id])) ? '少し時間をおいて、「今日の復習」にもう一度出ます。' : ''}${u[2] ? '' : '次に出すまでの間隔が21日以上になると「定着」です。'}</p>${rest}${btn('up:' + run.home, run.home === 'home' ? 'ホームへ戻る' : '一覧へ戻る', nr || m || fo)}${fixBtn()}</div>`
       + (ng.length ? `<h2>今回できなかったもの（${ng.length}問）</h2><div class="list rv">${ng.map(back).join('')}</div>` : '')];
   }
   const x = by(all(), run.ids[run.i]), a = by(DATA.arts, x.art), t = tries(), head = `<p class="m">${esc(a.no)}　${esc(a.name)}　<span id="cnt" style="white-space:nowrap">残り${SRS.rest(run, getI)}問</span>　<span id="good" style="white-space:nowrap">正解${run.good}</span>${t ? '　もう一度' : ''}</p>${run.i ? fixBtn() : ''}`;
@@ -503,7 +509,7 @@ function draw(top){
   const back = cur !== h && !top && trail.at(-1) === h && pos[h] && (k === 'run' ? run.i >= run.ids.length : !/^(calc\/|past\/)/.test(h));
   const same = cur === h; cur = h; Clk.move();
   $('#ttl').textContent = r[0]; if(k === 'home') $('#ttl').innerHTML = `<a href="../zeirishi/">税理士試験</a> / <span>${esc(r[0])}</span>`;   // 科目の一覧へ戻る道
-  document.title = (k === 'home' ? '' : r[0] + '｜') + '国税徴収法'; V.innerHTML = r[1]; V.className = r[3] || ''; act(r[2]); Ans.set(r[4]); document.body.classList.toggle('solve', !!r[4] || r[3] === 'ask' || k === 'calc' || k === 'run' && run.i < run.ids.length || k === 'past' && !!r[2]); toc(k);
+  document.title = (k === 'home' ? '' : r[0] + '｜') + '国税徴収法'; V.innerHTML = r[1]; V.className = r[3] || ''; act(r[2]); Ans.set(r[4]); document.body.classList.toggle('solve', !!r[4] || r[3] === 'ask' || k === 'calc' || k === 'run' && !run.stop && run.i < run.ids.length || k === 'past' && !!r[2]); toc(k);
   $('#back').textContent = k === 'intro' && a ? '‹ 一覧' : '‹ 戻る'; $('#back').hidden = ['home', 'learn', 'solve', 'log'].includes(k); $('#gear').hidden = k === 'set';
   const tab = TAB[k] || (run && run.tab ? run.tab : run && run.home === 'home' ? 'home' : run && /^quizzes/.test(run.home) ? 'solve' : 'learn');
   $$('nav a').forEach(x => x.hash === '#/' + tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
@@ -515,10 +521,10 @@ function draw(top){
   if(k === 'set' && a === 'data' && !back) $('#main').scrollTop += $('#data').getBoundingClientRect().top - $('#main').getBoundingClientRect().top - 16;
   if(k !== 'calc') $('#den').hidden = true; aim();
   if(T) stopT();
-  if(k === 'calc') T = K.T; else { const x = k === 'run' && run && run.pick == null && run.i < run.ids.length && by(all(), run.ids[run.i]), s = x ? limit(x.items ? 'cards' : 'quiz', x) : 0; const key = s && run.i + x.id + s; T = !s ? null : run.tk === key ? run.T : { left: s * 1000, end: 0, over: false }; if(s){ run.tk = key; run.T = T; } }
+  if(k === 'calc') T = K.T; else { const x = k === 'run' && run && !run.stop && run.pick == null && run.i < run.ids.length && by(all(), run.ids[run.i]), s = x ? limit(x.items ? 'cards' : 'quiz', x) : 0; const key = s && run.i + x.id + s; T = !s ? null : run.tk === key ? run.T : { left: s * 1000, end: 0, over: false }; if(s){ run.tk = key; run.T = T; } }
   goT(); keepRun();
   if(k === 'calc'){ if(K.v) $$('#step input').forEach((e, i) => e.value = K.v[i]); if(K.shown) A.shown(K.shown); }
-  if(live && r1 && run.pick == null){ if(run.open) A.open(); else (run.bl || []).forEach(i => { const e = $$('.blank')[i]; if(e){ e.classList.add('open'); e.removeAttribute('aria-label'); } }); }
+  if(live && r1 && !run.stop && run.pick == null){ if(run.open) A.open(); else (run.bl || []).forEach(i => { const e = $$('.blank')[i]; if(e){ e.classList.add('open'); e.removeAttribute('aria-label'); } }); }
   if(slide){ if(k === 'intro' && !calm.matches && V.animate) V.animate([{ transform: `translateX(${slide * 48}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200, easing: 'ease-out' }); slide = 0; }
   if(k === 'intro'){ if(!S.intro.s && a){ S.intro.s = true; save(); } if(b === 'q' && I.pick != null) A.ians(I.pick); }
   if(k === 'run' && run && run.pick != null && run.i < run.ids.length) A.ans(run.pick);
@@ -622,7 +628,7 @@ const A = {
   fix(){ if(!canFix()) return; const over = run.snap.over; unmark(); if(over){ const x = by(all(), run.ids[run.i]), s = limit('cards', x); if(s){ run.tk = run.i + x.id + s; run.T = { left: 0, end: 0, over: true }; } } run.open = true; run.bl = []; draw(true); },
   // 正解した後に、「難しい・簡単」へ変える
   grade(g){ if(K && cur.startsWith('calc/')) return regrade(+g); const z = run.snap; if(!z || z.i !== run.i || run.pick == null || !z.g || z.g === +g) return; unmark(); result(+g); draw(true); $(`[data-act="grade:${g}"]`).focus({ preventScroll: true }); },
-  qnext(){ turn(); run.pick = null; draw(true); },
+  qnext(){ turn(); run.pick = null; draw(true); }, goon(){ run.stop = ''; draw(true); },
   check(){
     const s = K.q.steps[K.i], v = $$('#step input').map(i => i.value.normalize('NFKC').replace(/[,、\s]/g, ''));
     if(v.some(x => !/^\d+$/.test(x))){ $('#ex').innerHTML = '<p>すべての欄に、数字を整数で入れてください。</p>'; return bottom('#ex'); }
