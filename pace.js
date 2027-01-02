@@ -48,5 +48,16 @@ const PACE = (() => {
   const near = (due, go, rv = true) => `<div class="card near"><h3>今日の新しい問題が終わりました</h3><p class="m">あと復習${due}問で、今日の目安を達成します。</p>${rv ? '<button class="btn" data-act="to:review">復習へ進む</button>' : ''}${go}</div>`;
   // 使い方の説明。what:数に入れる問題  last:演習の期間にすること
   const how = (what, last) => `<li><b>今日の目安</b>：試験日から逆算して、新しい問題を1日に何問解くかを出します。数に入れるのは、${what}です。今日の復習と新しい問題の両方が終わると、「今日の目安を達成しました」と出ます。<ul><li>試験前の60日は、${last}と復習にあてる演習の期間です。その前に、休んだ日や覚え直しのための予備を2週間とります。残りの日数で、まだ解いていない問題を割ります。</li><li>復習は、新しい問題より先にします。</li><li>最近の復習の正解が6割に届かないときは、新しい問題を半分にします。ただし、1日の数が初めの1.5倍を超えたときは、終わらなくなるので減らしません。</li><li>休んだ後などに、復習が60問を超えてたまったときは、3日ほどに分けて出します。追いつくまで、新しい問題は休みます。ただし、終わらなくなるときは続けます。</li><li>毎日計算し直します。休んでも、次の日に全部は足さず、残りの日に分けます。1日の数は、予備の期間も使って、なるべく初めの3倍までにします。</li><li>始めるのが遅いときは、演習の期間を全体の3分の1まで、予備を10分の1までに縮めます。</li></ul>目安なので、多く解いても、少なくてもかまいません。</li>`;
-  return { plan, today, heap, cap, done, home, why, met, fin, near, how };
+  // その日に、今日の目安のどこまで進んだか。1:解いた  2:半分以上  3:達成（新しい問題も復習も、残っていない）。解いた日の記録（days の a）に残し、後から目安の数が変わっても、色が変わらないようにする
+  const level = (p, due) => { const all = p.goal + p.back + due, got = Math.min(p.did, p.goal) + p.back; return got >= all ? 3 : got >= all / 2 ? 2 : 1; };
+  // 記録の先頭の欄。これまでの合計と、最近の4週間（月曜から）のカレンダー。「連続◯日」や「今週◯日」は出さない（0に戻り、やる気が落ちるため）
+  // days:日ごとの記録  t:今日（端末の時計のずれなどで入った、先の日は数えない）  g:[定着, , 1回以上正解]。定着は始めて2週間ほど0のままなので、その間は、1回以上正解した数を出す  part:重要度を絞っているか（この欄は絞らない）
+  const log = (days, t, g, part) => {
+    const n = d => d <= t && days[d] ? (days[d].c || 0) + (days[d].p || 0) : 0, all = Object.keys(days).map(Number).filter(n), from = t - (t + 3) % 7 - 21, last = Array.from({ length: 28 }, (_, i) => from + i), on = last.filter(n).length;
+    if(!all.length) return '<h2>これまでの積み重ね</h2><div class="card"><p class="m">問題を解くと、学習した日と、解いた数をここに残します。</p></div>';
+    const day = d => { const x = new Date(d * 864e5), y = x.getUTCDate(); return d === from || y === 1 ? `${x.getUTCMonth() + 1}/${y}` : y; };
+    return `<h2>これまでの積み重ね</h2><div class="card"><div class="st">${[[all.length + '日', '学習した日'], [all.reduce((s, d) => s + n(d), 0) + '問', '解いた数'], g[0] ? [g[0] + '問', '定着'] : [g[2] + '問', '1回以上正解']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div>${part ? '<p class="m">全部の重要度の合計です。</p>' : ''}
+      <div class="sh"><h3>最近の4週間</h3>${on ? `<span class="m">${on}日学習</span>` : ''}</div><div class="cal" role="img" aria-label="最近の4週間で、学習した日は${on}日、今日の目安を達成した日は${last.filter(d => n(d) && days[d].a === 3).length}日">${[...'月火水木金土日'].map(x => `<span>${x}</span>`).join('')}${last.map(d => `<i class="${[d > t ? 'ft' : n(d) ? 'c' + (days[d].a || 1) : '', d === t ? 'td' : ''].join(' ').trim()}">${day(d)}</i>`).join('')}</div>${on ? `<p class="m cl">${['解いた日', '目安の半分以上', '目安を達成'].map((x, i) => `<span><i class="c${i + 1}"></i>${x}</span>`).join('')}</p>` : ''}</div>`;
+  };
+  return { plan, today, heap, cap, done, home, why, met, fin, near, how, level, log };
 })();

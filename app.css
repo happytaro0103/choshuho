@@ -118,3 +118,8 @@ main:has(.sw){overflow-x:hidden;touch-action:pan-y pinch-zoom}
 /* ホームは、iPhone 14 の最初の画面に、今日の目安と学ぶ順の全部が入る高さにする */
 #v:has(.pace)>.m:first-child{margin:-5px 0 4px}#v:has(.pace)>.st{margin-bottom:8px}#v:has(.pace)>.card{padding-top:13px;padding-bottom:13px;margin-bottom:10px}#v:has(.pace) .way{margin:3px 0 -10px}#v:has(.pace) .way button{min-height:44px;padding:5px 0}.pace h3{margin-bottom:0}.why{margin:0 0 14px}
 .wq{padding:12px 0;border-bottom:1px solid var(--line)}.wq:last-child{border:0}.wq p{margin-bottom:8px}
+/* 記録のカレンダー。緑の濃さは、今日の目安にどこまで進んだか（進み具合の線と同じ扱い）。ダークは、字が読めるように、途中の色を控えめにする */
+.cal{--g1:22%;--g2:45%;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:6px 0 10px;text-align:center;font-size:min(.8125rem,15px)}.cal span{color:var(--muted)}.cal i{height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-style:normal}.cal .ft{color:var(--muted)}.cal .td{outline:2px solid var(--main);outline-offset:1px}
+[data-look=b] :is(.cal,.cl){--g1:18%;--g2:35%}.c1{background:color-mix(in srgb,var(--main) var(--g1),var(--card))}.c2{background:color-mix(in srgb,var(--main) var(--g2),var(--card))}.c3{background:var(--main)}.cal .c3{color:var(--on)}
+.cl{--g1:22%;--g2:45%;display:flex;flex-wrap:wrap;gap:2px 14px}.cl span{display:flex;align-items:center;gap:5px}.cl i{width:14px;height:14px;border-radius:4px;flex:none}
+.sh:has(+.cal){flex-wrap:wrap;gap:0 10px}.ms{margin:12px 0}.ms .btn{margin:0}#msg:empty+h2{margin-top:0}
